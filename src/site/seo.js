@@ -4,7 +4,7 @@
    and by the build-time pre-renderer (scripts/prerender.mjs).
 ===================================================== */
 
-import { AMENITIES, CATEGORIES, HOTEL, LOWEST_PRICE, RATING, findCategory, formatPKR } from "./data";
+import { AMENITIES, CATEGORIES, FAQS, HOTEL, LOWEST_PRICE, RATING, findCategory, formatPKR } from "./data";
 
 // TODO: set this to the live domain once you have one (no trailing slash).
 export const SITE_URL = "https://hunzaorchardheights.com";
@@ -13,7 +13,7 @@ const DEFAULT_IMAGE = "/images/og-image.jpg";
 const HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
 
 /* Every page that is pre-rendered and listed in sitemap.xml */
-export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking", "/privacy"];
+export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking", "/faq", "/privacy"];
 
 /* Title, description and preview image for a path */
 export function getMeta(path) {
@@ -56,6 +56,24 @@ export function getMeta(path) {
       description: `Check dates, choose your room and send a booking request to ${HOTEL.name} in Hunza on WhatsApp. No payment needed to request.`,
       image: DEFAULT_IMAGE,
       noindex: Boolean(id),
+    };
+  }
+
+  if (path === "/faq") {
+    return {
+      title: `FAQ: Roads, Weather, Power & Booking · ${HOTEL.name}`,
+      description:
+        "Is the road to Hunza open in winter? Is there power backup and mobile signal? Answers to the questions guests ask most, plus live weather and road conditions.",
+      image: DEFAULT_IMAGE,
+    };
+  }
+
+  if (path === "/pay") {
+    return {
+      title: `Pay Your Deposit · ${HOTEL.name}`,
+      description: `Payment details for your ${HOTEL.name} booking deposit.`,
+      image: DEFAULT_IMAGE,
+      noindex: true,
     };
   }
 
@@ -120,6 +138,19 @@ export function hotelJsonLd() {
   };
 }
 
+/* schema.org FAQPage, so Google can show answers in search results */
+export function faqJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQS.flatMap((g) => g.items).map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+}
+
 /* The <head> tags for a path, as an HTML string (used at build time) */
 export function headTags(path) {
   const m = getMeta(path);
@@ -142,8 +173,9 @@ export function headTags(path) {
     `<meta name="twitter:description" content="${esc(m.description)}" />`,
     `<meta name="twitter:image" content="${absolute(m.image)}" />`,
   ];
-  if (path === "/") {
-    const json = JSON.stringify(hotelJsonLd()).replace(/</g, "\\u003c");
+  const ld = path === "/" ? hotelJsonLd() : path === "/faq" ? faqJsonLd() : null;
+  if (ld) {
+    const json = JSON.stringify(ld).replace(/</g, "\\u003c");
     tags.push(`<script type="application/ld+json">${json}</script>`);
   }
   return tags.join("\n    ");

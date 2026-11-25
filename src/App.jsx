@@ -7,6 +7,8 @@ import BookingPage from "./site/pages/BookingPage";
 import { CATEGORIES } from "./site/data";
 import NotFound from "./site/pages/NotFound";
 import PrivacyPage from "./site/pages/PrivacyPage";
+import FaqPage from "./site/pages/FaqPage";
+import PayPage from "./site/pages/PayPage";
 import { applyMeta } from "./site/seo";
 
 /* Simple path-based router:
@@ -17,6 +19,8 @@ import { applyMeta } from "./site/seo";
    /booking             → booking flow
    /booking/:id         → booking flow with a room pre-selected
    /privacy             → privacy policy
+   /faq                 → questions & answers
+   /pay                 → deposit payment details
 */
 /* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
 function App({ url }) {
@@ -34,6 +38,8 @@ function App({ url }) {
   if (section === "category" && id) return <CategoryPage categoryId={id} />;
   if (section === "booking") return <BookingPage categoryId={id} />;
   if (path === "/privacy") return <PrivacyPage />;
+  if (path === "/faq") return <FaqPage />;
+  if (path === "/pay") return <PayPage />;
 
   return <NotFound />;
 }

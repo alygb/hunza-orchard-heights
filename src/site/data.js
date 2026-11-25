@@ -353,8 +353,8 @@ export const POLICIES = [
     icon: "cup",
     title: "Payment",
     items: [
-      "A deposit confirms your booking",
-      "Deposit by bank transfer, JazzCash or Easypaisa",
+      "A 50% deposit confirms your booking",
+      "Deposit by bank transfer, JazzCash, Easypaisa or card",
       "Balance payable on arrival in cash or by card",
     ],
   },
@@ -450,3 +450,157 @@ export const REVIEWS = [];
 export const RATING = { value: null, count: null, source: "Google", url: "" };
 
 export const formatUSD = (pkr) => `≈ US$${Math.round(pkr / PKR_PER_USD).toLocaleString("en-US")}`;
+
+/* =====================================================
+   DEPOSIT & PAYMENT DETAILS
+   TODO: fill in the real account details. Any method left
+   empty is hidden. If all are empty, guests are told we'll
+   send payment details on WhatsApp.
+
+   cardLink: a payment link from Safepay (getsafepay.com) or
+   PayFast (gopayfast.com) — create one in their dashboard
+   after opening a merchant account. Best for foreign guests.
+===================================================== */
+
+export const DEPOSIT = {
+  percent: 50,
+  bank: { bank: "", accountTitle: "", accountNumber: "", iban: "" },
+  jazzcash: { accountTitle: "", number: "" },
+  easypaisa: { accountTitle: "", number: "" },
+  cardLink: "",
+};
+
+export const depositAmount = (total) => Math.round((total * DEPOSIT.percent) / 100);
+
+/* =====================================================
+   LIVE CONDITIONS
+   Weather loads live (Open-Meteo, free, no key).
+   Road status: there is no public live feed, so by default the
+   site shows the usual status for the current month. When you
+   know today's real situation, set `status` ("open", "caution"
+   or "closed"), a short `note`, and `updated` (e.g. "25 Nov 2026").
+   Clear them again when conditions return to normal.
+===================================================== */
+
+export const WEATHER_PLACE = { name: "Karimabad, Hunza", latitude: 36.3236, longitude: 74.6655 };
+
+export const ROADS = [
+  {
+    id: "kkh",
+    name: "Karakoram Highway (KKH)",
+    usual: () => ({
+      status: "open",
+      note: "Open all year. Landslides in the monsoon (July–August) and snow in winter can close sections for a few hours.",
+    }),
+    status: "",
+    note: "",
+    updated: "",
+  },
+  {
+    id: "babusar",
+    name: "Babusar Pass (via Naran)",
+    usual: (month) =>
+      month >= 5 && month <= 9
+        ? { status: "open", note: "Seasonal road, usually open June to October. Check before you travel early or late in the season." }
+        : { status: "closed", note: "Usually closed by snow from November to May — travel via the KKH through Besham instead." },
+    status: "",
+    note: "",
+    updated: "",
+  },
+  {
+    id: "flights",
+    name: "Flights to Gilgit",
+    usual: () => ({
+      status: "caution",
+      note: "Daily from Islamabad, weather permitting. Often delayed or cancelled in bad weather — keep a spare day.",
+    }),
+    status: "",
+    note: "",
+    updated: "",
+  },
+];
+
+/* The status to show for a road: your manual update if set, otherwise the usual one for this month */
+export const roadStatus = (road, date = new Date()) =>
+  road.status
+    ? { status: road.status, note: road.note, updated: road.updated, manual: true }
+    : { ...road.usual(date.getMonth()), manual: false };
+
+/* =====================================================
+   FAQ
+   TODO: read through and adjust anything that isn't exactly right.
+===================================================== */
+
+export const FAQS = [
+  {
+    group: "Getting here",
+    items: [
+      {
+        q: "Is the road to Hunza open in winter?",
+        a: "Yes. The Karakoram Highway (KKH) from Islamabad through Besham, Chilas and Gilgit is open all year, although snow or landslides can occasionally close a section for a few hours. The Babusar Pass route via Naran is seasonal — usually open only from June to October. Ask us on WhatsApp before you set off and we'll tell you the latest.",
+      },
+      {
+        q: "How do I get from Gilgit airport to the hotel?",
+        a: "It's about 100 km, or 2–3 hours by road, along the Karakoram Highway. We can arrange a pickup from the airport — just ask when you book.",
+      },
+      {
+        q: "Are flights to Gilgit reliable?",
+        a: "Flights from Islamabad run daily but depend on clear weather, so delays and cancellations are common, especially in winter. We recommend keeping a spare day at the start or end of your trip.",
+      },
+      {
+        q: "Can foreigners stay at the hotel?",
+        a: "Yes, foreign guests are very welcome. Hunza is open to foreign tourists. Please bring your passport with a valid Pakistani visa — we are required to record it at check-in.",
+      },
+    ],
+  },
+  {
+    group: "At the hotel",
+    items: [
+      {
+        q: "Is there a power backup?",
+        a: "Yes. Power cuts are common in Hunza, so the hotel has both a generator and a solar system with batteries to keep the lights, heating and Wi-Fi running.",
+      },
+      {
+        q: "Is there mobile signal, and which network works best?",
+        a: "SCO, the local operator, has the widest coverage across Gilgit-Baltistan, and Jazz, Zong and Telenor also work in central Hunza. Signal can be weak on remote day trips. The hotel also has free Wi-Fi.",
+      },
+      {
+        q: "Is the food halal?",
+        a: "Yes, all food served at the hotel is halal.",
+      },
+      {
+        q: "Is there parking?",
+        a: "Yes, there is free parking on site for guests.",
+      },
+      {
+        q: "Will I be warm in winter?",
+        a: "Yes. Rooms have heating, 24-hour hot water and electric blankets in winter.",
+      },
+      {
+        q: "Is breakfast included?",
+        a: "Yes, breakfast and taxes are included in the room price.",
+      },
+    ],
+  },
+  {
+    group: "Booking & payment",
+    items: [
+      {
+        q: "How do I book?",
+        a: "Choose your dates and room on our booking page and send the request on WhatsApp. Our team replies to confirm availability and the final price.",
+      },
+      {
+        q: "Do I need to pay a deposit?",
+        a: `Yes — a ${DEPOSIT.percent}% deposit confirms your booking, payable by bank transfer, JazzCash, Easypaisa or card. The balance is paid on arrival in cash or by card.`,
+      },
+      {
+        q: "What is the cancellation policy?",
+        a: "Cancellation is free up to 7 days before arrival. Within 7 days of arrival, 50% of the deposit is non-refundable, and no-shows are charged the full deposit. See our hotel policies for details.",
+      },
+      {
+        q: "What are the check-in and check-out times?",
+        a: "Check-in is from 2:00 PM and check-out is by 12:00 noon. Early check-in or late check-out can be arranged when rooms are available.",
+      },
+    ],
+  },
+];

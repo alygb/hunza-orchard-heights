@@ -80,6 +80,12 @@ export default function PrivacyPage() {
               <li><strong>Plausible Analytics</strong> counts visits without cookies and without collecting personal data.</li>
             )}
             <li><strong>WhatsApp</strong> carries booking requests and messages you choose to send us.</li>
+            <li><strong>Open-Meteo</strong> provides the live weather shown on the site. Your browser requests the forecast directly; no personal details are sent.</li>
+            <li>
+              <strong>Payments.</strong> Deposits paid by bank transfer, JazzCash, Easypaisa or card are processed by
+              those providers. Card payments are taken on the payment provider's own secure page — we never see or
+              store your card details.
+            </li>
           </ul>
         </section>
 

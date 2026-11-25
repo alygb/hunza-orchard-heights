@@ -2758,6 +2758,392 @@ h3 em {
 }
 
 /* =====================================================
+   DEPOSIT
+===================================================== */
+
+.deposit {
+  display: grid;
+  gap: 22px;
+  margin: 36px auto 28px;
+  padding: clamp(24px, 3vw, 36px);
+  max-width: 640px;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.deposit .eyebrow {
+  margin-bottom: 10px;
+}
+
+.deposit h2 {
+  font-size: clamp(28px, 3vw, 36px);
+}
+
+.deposit-head .muted {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.deposit-steps {
+  display: grid;
+  gap: 10px;
+  padding-left: 22px;
+  list-style: decimal;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.deposit-steps li::marker {
+  font-weight: 700;
+  color: var(--apricot-dark);
+}
+
+.deposit-steps strong {
+  color: var(--ink);
+}
+
+.deposit-methods {
+  display: grid;
+  gap: 12px;
+}
+
+.deposit-method {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--ivory);
+}
+
+.deposit-method h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 22px;
+}
+
+.deposit-method.is-card .muted {
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.copy-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.copy-row dt {
+  color: var(--muted);
+}
+
+.copy-row dd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.copy-row dd span {
+  overflow-wrap: anywhere;
+}
+
+.copy-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--apricot-dark);
+  cursor: pointer;
+}
+
+.deposit-empty {
+  padding: 14px 18px;
+  border-left: 2px solid var(--apricot);
+  background: var(--ivory);
+  font-size: 15px;
+}
+
+.deposit > .btn {
+  justify-self: start;
+}
+
+.pay-page {
+  padding: 0 var(--gutter) clamp(80px, 10vw, 130px);
+}
+
+/* =====================================================
+   LIVE CONDITIONS
+===================================================== */
+
+.conditions {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 1fr 1.15fr;
+  gap: clamp(16px, 2vw, 24px);
+  margin-bottom: clamp(36px, 5vw, 60px);
+}
+
+.conditions-weather,
+.conditions-roads {
+  padding: clamp(24px, 2.6vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+}
+
+.conditions-weather {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--ivory);
+}
+
+.conditions-weather .eyebrow {
+  color: var(--apricot-soft);
+}
+
+.weather-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 6px 0 26px;
+}
+
+.weather-now strong {
+  font-family: var(--serif);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.weather-now span {
+  display: grid;
+  font-weight: 600;
+}
+
+.weather-now small {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.weather-days {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  list-style: none;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-light);
+}
+
+.weather-days li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.weather-days small {
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.weather-days em {
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.weather-wait {
+  color: rgba(246, 241, 232, 0.75);
+}
+
+.road-list {
+  display: grid;
+  list-style: none;
+  margin-bottom: 18px;
+}
+
+.road-list li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.road-list li:first-child {
+  padding-top: 0;
+}
+
+.road-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.road-list p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.road-list small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--apricot-dark);
+}
+
+.road-badge {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.road-badge.is-open {
+  background: #dcebdd;
+  color: #24593a;
+}
+
+.road-badge.is-caution {
+  background: var(--apricot-soft);
+  color: #7a4316;
+}
+
+.road-badge.is-closed {
+  background: #f3d6d1;
+  color: var(--danger);
+}
+
+.conditions-roads .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--apricot-dark);
+}
+
+/* =====================================================
+   FAQ
+===================================================== */
+
+.faq {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: clamp(40px, 6vw, 80px) var(--gutter) clamp(80px, 10vw, 130px);
+}
+
+.faq-group + .faq-group {
+  margin-top: clamp(44px, 6vw, 70px);
+}
+
+.faq-group h2 {
+  margin-bottom: 16px;
+  font-size: clamp(28px, 3vw, 36px);
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq-item summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary svg {
+  flex: none;
+  color: var(--apricot-dark);
+  transition: transform 0.3s var(--ease);
+}
+
+.faq-item[open] summary svg {
+  transform: rotate(45deg);
+}
+
+.faq-item summary:focus-visible {
+  outline: 2px solid var(--apricot);
+  outline-offset: 4px;
+}
+
+.faq-item p {
+  padding: 0 40px 22px 0;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.faq .conditions {
+  grid-template-columns: 1fr;
+  margin-bottom: 0;
+}
+
+.faq-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-top: clamp(44px, 6vw, 70px);
+  padding: 28px 32px;
+  border-radius: var(--r-lg);
+  background: var(--stone);
+}
+
+.faq-cta p {
+  font-family: var(--serif);
+  font-size: 26px;
+}
+
+@media (max-width: 1024px) {
+  .conditions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .copy-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .weather-now strong {
+    font-size: 52px;
+  }
+
+  .faq-item p {
+    padding-right: 0;
+  }
+}
+
+/* =====================================================
    LEGAL (privacy policy)
 ===================================================== */
 

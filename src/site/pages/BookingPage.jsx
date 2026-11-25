@@ -1,11 +1,12 @@
 import { useState } from "react";
 import {
-  CATEGORIES, HOTEL, PRICE_INCLUDES, addDays, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
+  CATEGORIES, DEPOSIT, HOTEL, PRICE_INCLUDES, addDays, depositAmount, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
 import { Img, Icon, RoomCard, SiteNav } from "../ui";
 import { scrollBehavior, useReveal } from "../hooks";
 import NotFound from "./NotFound";
 import { track } from "../analytics";
+import { DepositBox } from "../widgets";
 
 const STEPS = ["Your stay", "Choose room", "Guest details"];
 
@@ -93,6 +94,7 @@ export default function BookingPage({ categoryId }) {
       `Check-out: ${prettyDate(checkOut)} (${nights} night${nights > 1 ? "s" : ""})`,
       `Guests: ${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`,
       `Estimated total: ${formatPKR(total)} (${PRICE_INCLUDES.toLowerCase()})`,
+      `Deposit to confirm (${DEPOSIT.percent}%): ${formatPKR(depositAmount(total))}`,
       ``,
       `Name: ${guest.name.trim()}`,
       `Phone: ${guest.phone.trim()}`,
@@ -132,6 +134,8 @@ export default function BookingPage({ categoryId }) {
               <div className="is-total"><dt>Estimated total</dt><dd>{formatPKR(total)} <small>{formatUSD(total)} · {PRICE_INCLUDES}</small></dd></div>
             </dl>
           </div>
+
+          <DepositBox total={total} reference={confirmed.ref} />
 
           <div className="btn-group">
             <a href={confirmed.link} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
@@ -273,7 +277,7 @@ export default function BookingPage({ categoryId }) {
                 <button type="button" className="btn btn-outline" onClick={() => go(1)}><Icon name="back" /> Back</button>
                 <button type="submit" className="btn btn-accent">Send request on WhatsApp <Icon name="arrow" /></button>
               </div>
-              <p className="fine">This opens WhatsApp with your booking details. No payment is taken now — our team will confirm availability and pricing with you. Please read our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
+              <p className="fine">This opens WhatsApp with your booking details. No payment is taken now — once our team confirms your room, a {DEPOSIT.percent}% deposit secures it. Please read our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
             </form>
           )}
         </main>

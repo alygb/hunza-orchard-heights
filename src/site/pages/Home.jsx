@@ -6,6 +6,8 @@ import {
 import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { scrollBehavior, useReveal, useHashScroll } from "../hooks";
 import { track } from "../analytics";
+import { Conditions } from "../widgets";
+import { useHunzaWeather } from "../weather";
 
 function useHunzaTime() {
   const fmt = () =>
@@ -22,6 +24,7 @@ export default function Home() {
   useReveal();
   useHashScroll();
   const time = useHunzaTime();
+  const weather = useHunzaWeather();
 
   const [view, setView] = useState(0);
   const [season, setSeason] = useState(() => {
@@ -67,7 +70,10 @@ export default function Home() {
         <aside className="hero-meta" aria-label="Hotel at a glance">
           <div><small>Local time</small><strong>{time}</strong></div>
           <div><small>Season now</small><strong>{SEASONS[season].name}</strong></div>
-          <div><small>Views of</small><strong>Rakaposhi</strong></div>
+          <div>
+            <small>Weather now</small>
+            <strong>{weather.status === "ready" ? `${weather.data.temp}°C · ${weather.data.text}` : "—"}</strong>
+          </div>
         </aside>
       </section>
 
@@ -356,6 +362,8 @@ export default function Home() {
             {LOCATION.area}. Travel times are approximate and depend on road and weather conditions.
           </p>
         </div>
+
+        <Conditions />
 
         <div className="location-grid">
           <div className="location-map reveal">

@@ -36,6 +36,11 @@ const PATHS = {
   car: <><path d="M5 17H3v-4l2-5h14l2 5v4h-2" /><path d="M3 13h18" /><circle cx="7.5" cy="17" r="2" /><circle cx="16.5" cy="17" r="2" /><path d="M9.5 17h5" /></>,
   star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9Z" />,
   gift: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v9h14v-9M12 8v13" /><path d="M12 8S10.5 3 8 4s1 4 4 4c3 0 6.5-3 4-4s-4 4-4 4" /></>,
+  cloud: <path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18Z" />,
+  rain: <><path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.1 4.5 4.5 0 0 0 7 15Z" /><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" /></>,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="1.5" /><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" /></>,
+  card: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M2.5 10h19M6 15h4" /></>,
+  plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" /></>,
 };
 
@@ -249,6 +254,7 @@ export function SiteFooter() {
           <h4>Discover</h4>
           {NAV.slice(1).map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           <a href="/#experiences">Experiences & packages</a>
+          <a href="/faq">FAQ</a>
           <a href="/#policies">Hotel policies</a>
           <a href="/privacy">Privacy policy</a>
         </div>
@@ -258,6 +264,7 @@ export function SiteFooter() {
           <p><Icon name="pin" size={16} /> {HOTEL.address}</p>
           <a href={`tel:${HOTEL.phone.replace(/\s/g, "")}`}><Icon name="phone" size={16} /> {HOTEL.phone}</a>
           <a href={`mailto:${HOTEL.email}`}><Icon name="mail" size={16} /> {HOTEL.email}</a>
+          <a href="/pay"><Icon name="card" size={16} /> Pay a deposit</a>
         </div>
       </div>
 

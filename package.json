@@ -9,8 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "api:test": "npx --yes deno@2 test --no-lock supabase/functions/_shared/booking.test.ts",
-    "api:deploy": "supabase functions deploy create-booking",
-    "db:push": "supabase db push --remote"
+    "api:deploy": "npx --yes supabase@3.4.0 functions deploy create-booking",
+    "db:push": "npx --yes supabase@3.4.0 db push --remote"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -25,7 +25,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
-    "supabase": "^3.4.0",
     "vite": "^8.2.0"
   }
 }

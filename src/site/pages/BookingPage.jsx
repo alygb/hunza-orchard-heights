@@ -2,9 +2,10 @@ import { useState } from "react";
 import {
   CATEGORIES, HOTEL, addDays, findCategory, formatPKR, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
-import { Icon, RoomCard, SiteNav } from "../ui";
-import { useReveal } from "../hooks";
+import { Img, Icon, RoomCard, SiteNav } from "../ui";
+import { scrollBehavior, useReveal } from "../hooks";
 import NotFound from "./NotFound";
+import { track } from "../analytics";
 
 const STEPS = ["Your stay", "Choose room", "Guest details"];
 
@@ -51,7 +52,7 @@ export default function BookingPage({ categoryId }) {
   const go = (n) => {
     setError("");
     setStep(n);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   const submitStay = (e) => {
@@ -77,8 +78,9 @@ export default function BookingPage({ categoryId }) {
     const link = whatsappLink(bookingMessage(ref));
     // Opened directly from the submit click so browsers don't block it.
     window.open(link, "_blank", "noopener");
+    track("Booking request", { room: room.name, nights, rooms });
     setConfirmed({ ref, link });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   const bookingMessage = (ref) =>
@@ -271,7 +273,7 @@ export default function BookingPage({ categoryId }) {
                 <button type="button" className="btn btn-outline" onClick={() => go(1)}><Icon name="back" /> Back</button>
                 <button type="submit" className="btn btn-accent">Send request on WhatsApp <Icon name="arrow" /></button>
               </div>
-              <p className="fine">This opens WhatsApp with your booking details. No payment is taken now — our team will confirm availability and pricing with you. Please read our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a>.</p>
+              <p className="fine">This opens WhatsApp with your booking details. No payment is taken now — our team will confirm availability and pricing with you. Please read our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
             </form>
           )}
         </main>
@@ -280,7 +282,7 @@ export default function BookingPage({ categoryId }) {
         <aside className="summary">
           <div className="summary-card">
             {room ? (
-              <img src={room.image} alt="" className="summary-img" />
+              <Img src={room.image} alt="" className="summary-img" sizes="400px" />
             ) : (
               <div className="summary-img summary-img-empty"><Icon name="mountain" size={34} stroke={1.2} /></div>
             )}

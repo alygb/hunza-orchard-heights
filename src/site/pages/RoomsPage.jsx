@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AMENITIES, CATEGORIES, formatPKR } from "../data";
-import { Icon, MobileBookBar, PageHeader, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { Img, Icon, MobileBookBar, PageHeader, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { useReveal } from "../hooks";
 
 const FILTERS = [
@@ -71,7 +71,7 @@ export default function RoomsPage() {
           {list.map((room) => (
             <article className="room-row reveal" key={room.id}>
               <a href={`/category/${room.id}`} className="room-row-media">
-                <img src={room.image} alt={room.name} loading="lazy" />
+                <Img src={room.image} alt={room.name} loading="lazy" sizes="(max-width: 1024px) 100vw, 50vw" />
               </a>
               <div className="room-row-body">
                 <p className="eyebrow">Up to {room.guests} guests</p>

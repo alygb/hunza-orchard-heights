@@ -13,7 +13,7 @@ const DEFAULT_IMAGE = "/images/og-image.jpg";
 const HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
 
 /* Every page that is pre-rendered and listed in sitemap.xml */
-export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking"];
+export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking", "/privacy"];
 
 /* Title, description and preview image for a path */
 export function getMeta(path) {
@@ -56,6 +56,14 @@ export function getMeta(path) {
       description: `Check dates, choose your room and send a booking request to ${HOTEL.name} in Hunza on WhatsApp. No payment needed to request.`,
       image: DEFAULT_IMAGE,
       noindex: Boolean(id),
+    };
+  }
+
+  if (path === "/privacy") {
+    return {
+      title: `Privacy Policy · ${HOTEL.name}`,
+      description: `How ${HOTEL.name} collects, uses and protects the information you share when you book or contact us.`,
+      image: DEFAULT_IMAGE,
     };
   }
 

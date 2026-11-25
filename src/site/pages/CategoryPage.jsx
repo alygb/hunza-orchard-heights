@@ -1,5 +1,5 @@
 import { AMENITIES, CATEGORIES, findCategory, formatPKR } from "../data";
-import { Icon, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { Img, Icon, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { useReveal } from "../hooks";
 import NotFound from "./NotFound";
 
@@ -25,7 +25,7 @@ export default function CategoryPage({ categoryId }) {
       <SiteNav overlay active="/rooms" />
 
       <section className="room-hero">
-        <img src={room.image} alt={room.name} />
+        <Img src={room.image} alt={room.name} />
         <div className="room-hero-shade" />
         <div className="room-hero-content">
           <a href="/rooms" className="crumb"><Icon name="back" size={16} /> All rooms</a>

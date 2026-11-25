@@ -43,7 +43,7 @@ export const CATEGORIES = [
     rooms: ["501", "502", "503"],
     price: 30000,
     guests: 2,
-    image: "/images/deluxe-mountain-view.jpg",
+    image: "/images/deluxe-mountain-view.webp",
     views: ["Rakaposhi View", "Golden Peak View", "Indus River View"],
   },
   {
@@ -57,7 +57,7 @@ export const CATEGORIES = [
     rooms: ["401", "402", "403"],
     price: 26000,
     guests: 2,
-    image: "/images/deluxe-plus.jpg",
+    image: "/images/deluxe-plus.webp",
     views: ["Rakaposhi View", "Golden Peak View"],
   },
   {
@@ -71,7 +71,7 @@ export const CATEGORIES = [
     rooms: ["301", "302"],
     price: 22000,
     guests: 2,
-    image: "/images/infinity-mountain-view.jpg",
+    image: "/images/infinity-mountain-view.webp",
     views: ["Mountain View", "Rakaposhi View", "Golden Peak View"],
   },
   {
@@ -86,7 +86,7 @@ export const CATEGORIES = [
     rooms: ["103", "203"],
     price: 24000,
     guests: 2,
-    image: "/images/royal-suite.jpg",
+    image: "/images/royal-suite.webp",
     views: ["Mountain View", "Golden Peak View"],
   },
   {
@@ -100,7 +100,7 @@ export const CATEGORIES = [
     rooms: ["104", "105", "204", "205"],
     price: 20000,
     guests: 4,
-    image: "/images/family-room.jpg",
+    image: "/images/family-room.webp",
     views: ["Mountain View", "Golden Peak View"],
   },
   {
@@ -114,7 +114,7 @@ export const CATEGORIES = [
     rooms: ["101", "102", "201", "202"],
     price: 18000,
     guests: 2,
-    image: "/images/standard-room.jpg",
+    image: "/images/standard-room.webp",
     views: ["Partial Rakaposhi View"],
   },
 ];
@@ -163,7 +163,7 @@ export const SEASONS = [
     months: "March – May",
     title: "Apricot blossom",
     text: "The valley turns white and pink as the orchards bloom against snow-capped peaks. The best time to see Hunza at its gentlest.",
-    image: "/images/orc.jfif",
+    image: "/images/orc.webp",
   },
   {
     id: "summer",
@@ -171,7 +171,7 @@ export const SEASONS = [
     months: "June – August",
     title: "Long, green days",
     text: "Warm days, cool nights and ripe apricots and cherries. Ideal weather for road trips up the Karakoram Highway.",
-    image: "/images/hero.jfif",
+    image: "/images/hero.webp",
   },
   {
     id: "autumn",
@@ -179,7 +179,7 @@ export const SEASONS = [
     months: "September – November",
     title: "Gold on the poplars",
     text: "The poplars and orchards turn gold and red. The air is crisp and clear, and the mountain views are at their sharpest.",
-    image: "/images/peak.jfif",
+    image: "/images/peak.webp",
   },
   {
     id: "winter",
@@ -187,7 +187,7 @@ export const SEASONS = [
     months: "December – February",
     title: "Quiet and snow",
     text: "A silent, snow-dusted Hunza for travellers who want the mountains almost to themselves.",
-    image: "/images/front.jfif",
+    image: "/images/front.webp",
   },
 ];
 
@@ -211,13 +211,13 @@ export const EXPLORE = [
 ];
 
 export const GALLERY = [
-  { src: "/images/hero.jfif", alt: "Hunza Orchard Heights with mountains behind", size: "tall" },
-  { src: "/images/orc.jfif", alt: "The hotel among the orchards" },
-  { src: "/images/deluxe-mountain-view.jpg", alt: "Deluxe Mountain View room" },
-  { src: "/images/peak.jfif", alt: "Mountain peak seen from the hotel", size: "wide" },
-  { src: "/images/front.jfif", alt: "Front of Hunza Orchard Heights" },
-  { src: "/images/mamtu.jpg", alt: "Attabad Lake, Hunza" },
-  { src: "/images/royal-suite.jpg", alt: "Royal Suite interior" },
+  { src: "/images/hero.webp", alt: "Hunza Orchard Heights with mountains behind", size: "tall" },
+  { src: "/images/orc.webp", alt: "The hotel among the orchards" },
+  { src: "/images/deluxe-mountain-view.webp", alt: "Deluxe Mountain View room" },
+  { src: "/images/peak.webp", alt: "Mountain peak seen from the hotel", size: "wide" },
+  { src: "/images/front.webp", alt: "Front of Hunza Orchard Heights" },
+  { src: "/images/mamtu.webp", alt: "Attabad Lake, Hunza" },
+  { src: "/images/royal-suite.webp", alt: "Royal Suite interior" },
 ];
 
 /* ---------- helpers ---------- */

@@ -6,6 +6,7 @@ import CategoryPage from "./site/pages/CategoryPage";
 import BookingPage from "./site/pages/BookingPage";
 import { CATEGORIES } from "./site/data";
 import NotFound from "./site/pages/NotFound";
+import PrivacyPage from "./site/pages/PrivacyPage";
 import { applyMeta } from "./site/seo";
 
 /* Simple path-based router:
@@ -15,6 +16,7 @@ import { applyMeta } from "./site/seo";
    /rooms/:id           → old room-number links open that room type
    /booking             → booking flow
    /booking/:id         → booking flow with a room pre-selected
+   /privacy             → privacy policy
 */
 /* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
 function App({ url }) {
@@ -31,6 +33,7 @@ function App({ url }) {
   }
   if (section === "category" && id) return <CategoryPage categoryId={id} />;
   if (section === "booking") return <BookingPage categoryId={id} />;
+  if (path === "/privacy") return <PrivacyPage />;
 
   return <NotFound />;
 }

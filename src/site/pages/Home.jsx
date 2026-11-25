@@ -3,8 +3,8 @@ import {
   CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, POLICIES, SEASONS, VIEWS,
   directionsUrl, formatPKR, mapEmbedUrl, roomsWithView, whatsappLink,
 } from "../data";
-import { Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
-import { useReveal, useHashScroll } from "../hooks";
+import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { scrollBehavior, useReveal, useHashScroll } from "../hooks";
 
 function useHunzaTime() {
   const fmt = () =>
@@ -36,7 +36,7 @@ export default function Home() {
 
   const scrollRail = (dir) => {
     const el = rail.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: scrollBehavior() });
   };
 
   return (
@@ -45,7 +45,7 @@ export default function Home() {
 
       {/* ============ HERO ============ */}
       <section className="hero">
-        <img className="hero-img" src="/images/hero.jfif" alt="Hunza Orchard Heights with the Karakoram mountains" fetchPriority="high" />
+        <Img className="hero-img" src="/images/hero.webp" alt="Hunza Orchard Heights with the Karakoram mountains" fetchPriority="high" />
         <div className="hero-shade" />
 
         <div className="hero-content">
@@ -139,7 +139,7 @@ export default function Home() {
               <div className="floor-panel-rooms">
                 {viewRooms.map((r) => (
                   <a key={r.id} href={`/category/${r.id}`} className="floor-room">
-                    <img src={r.image} alt="" loading="lazy" />
+                    <Img src={r.image} alt="" loading="lazy" sizes="200px" />
                     <div>
                       <strong>{r.name}</strong>
                       <span>{r.views.join(" · ")}</span>
@@ -177,7 +177,7 @@ export default function Home() {
       {/* ============ DINING ============ */}
       <section className="dining" id="dining">
         <div className="dining-media reveal">
-          <img src="/images/front.jfif" alt="Hunza Orchard Heights" loading="lazy" />
+          <Img src="/images/front.webp" alt="Hunza Orchard Heights" loading="lazy" sizes="(max-width: 1024px) 100vw, 50vw" />
         </div>
         <div className="dining-text reveal">
           <p className="eyebrow">Dining</p>
@@ -223,7 +223,7 @@ export default function Home() {
         </div>
 
         <div className="season-card" key={activeSeason.id} role="tabpanel">
-          <img src={activeSeason.image} alt={`Hunza in ${activeSeason.name.toLowerCase()}`} loading="lazy" />
+          <Img src={activeSeason.image} alt={`Hunza in ${activeSeason.name.toLowerCase()}`} loading="lazy" />
           <div className="season-card-text">
             <p className="eyebrow eyebrow-light">{activeSeason.months}</p>
             <h3>{activeSeason.title}</h3>
@@ -235,7 +235,7 @@ export default function Home() {
 
       {/* ============ EXPLORE ============ */}
       <section className="explore" id="explore">
-        <img src="/images/mamtu.jpg" alt="" aria-hidden="true" className="explore-bg" loading="lazy" />
+        <Img src="/images/mamtu.webp" alt="" aria-hidden="true" className="explore-bg" loading="lazy" />
         <div className="explore-inner">
           <div className="explore-head reveal">
             <p className="eyebrow eyebrow-light">Explore Hunza</p>
@@ -326,7 +326,7 @@ export default function Home() {
               onClick={() => setPhoto(i)}
               aria-label={`Enlarge: ${g.alt}`}
             >
-              <img src={g.src} alt={g.alt} loading="lazy" />
+              <Img src={g.src} alt={g.alt} loading="lazy" sizes="(max-width: 720px) 100vw, 50vw" />
             </button>
           ))}
         </div>

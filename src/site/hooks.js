@@ -4,6 +4,12 @@ import { useEffect } from "react";
    HOOKS
 ===================================================== */
 
+/* "smooth", or "auto" for visitors whose device asks for reduced motion */
+export const scrollBehavior = () =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+
 /* Fade + rise elements with .reveal as they enter the viewport */
 export function useReveal(deps = []) {
   useEffect(() => {
@@ -33,6 +39,6 @@ export function useHashScroll() {
   useEffect(() => {
     if (!window.location.hash) return;
     const el = document.querySelector(window.location.hash);
-    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 120);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: scrollBehavior() }), 120);
   }, []);
 }

@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, HOTEL, LOWEST_PRICE, addDays, formatPKR, todayISO } from "./data";
+import { IMAGE_VARIANTS } from "./images";
+import { scrollBehavior } from "./hooks";
 
 /* =====================================================
    ICONS (inline, stroke-based, inherit currentColor)
@@ -47,6 +49,21 @@ export function Icon({ name, size = 18, stroke = 1.5 }) {
       {PATHS[name]}
     </svg>
   );
+}
+
+/* =====================================================
+   RESPONSIVE PHOTO
+   Lets the browser pick the right size (see scripts/optimize-images.py).
+   `sizes` = roughly how wide the photo shows on screen.
+===================================================== */
+
+export function Img({ src, sizes = "100vw", ...rest }) {
+  const variants = IMAGE_VARIANTS[src];
+  const srcSet =
+    variants && Object.keys(variants).length > 1
+      ? Object.entries(variants).map(([w, url]) => `${url} ${w}w`).join(", ")
+      : undefined;
+  return <img src={src} srcSet={srcSet} sizes={srcSet ? sizes : undefined} decoding="async" {...rest} />;
 }
 
 /* =====================================================
@@ -226,6 +243,7 @@ export function SiteFooter() {
           <h4>Discover</h4>
           {NAV.slice(1).map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           <a href="/#policies">Hotel policies</a>
+          <a href="/privacy">Privacy policy</a>
         </div>
 
         <div className="footer-col">
@@ -238,7 +256,7 @@ export function SiteFooter() {
 
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} {HOTEL.name}</span>
-        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}>
           Back to top ↑
         </button>
       </div>
@@ -268,11 +286,36 @@ export function MobileBookBar({ href = "/booking", price = LOWEST_PRICE, label =
 ===================================================== */
 
 export function Lightbox({ images, index, onChange, onClose }) {
+  const dialog = useRef(null);
+
+  /* Move focus into the viewer when it opens, and back to the photo that opened it on close */
+  useEffect(() => {
+    const opener = document.activeElement;
+    dialog.current?.querySelector(".is-close")?.focus();
+    return () => opener?.focus?.();
+  }, []);
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") onChange((index + 1) % images.length);
       if (e.key === "ArrowLeft") onChange((index - 1 + images.length) % images.length);
+      /* Keep Tab cycling through the viewer's buttons instead of the page behind it */
+      if (e.key === "Tab" && dialog.current) {
+        const items = [...dialog.current.querySelectorAll("button")];
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!dialog.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -284,7 +327,7 @@ export function Lightbox({ images, index, onChange, onClose }) {
 
   const img = images[index];
   return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={onClose}>
+    <div ref={dialog} className="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={onClose}>
       <button type="button" className="lightbox-btn is-close" aria-label="Close" onClick={onClose}>
         <Icon name="close" size={22} />
       </button>
@@ -297,7 +340,7 @@ export function Lightbox({ images, index, onChange, onClose }) {
         <Icon name="back" size={22} />
       </button>
       <figure onClick={(e) => e.stopPropagation()}>
-        <img src={img.src} alt={img.alt} />
+        <Img src={img.src} alt={img.alt} sizes="100vw" />
         <figcaption>{img.alt} <span>{index + 1} / {images.length}</span></figcaption>
       </figure>
       <button
@@ -319,7 +362,7 @@ export function Lightbox({ images, index, onChange, onClose }) {
 export function PageHeader({ eyebrow, title, children, image }) {
   return (
     <section className={`page-header ${image ? "has-image" : ""}`}>
-      {image && <img src={image} alt="" aria-hidden="true" className="page-header-img" />}
+      {image && <Img src={image} alt="" aria-hidden="true" className="page-header-img" />}
       <div className="page-header-inner">
         <p className={`eyebrow ${image ? "eyebrow-light" : ""}`}>{eyebrow}</p>
         <h1>{title}</h1>
@@ -333,7 +376,7 @@ export function RoomCard({ room, nights, onSelect, selected }) {
   return (
     <article className={`room-card reveal ${selected ? "is-selected" : ""}`}>
       <a href={`/category/${room.id}`} className="room-card-media">
-        <img src={room.image} alt={room.name} loading="lazy" />
+        <Img src={room.image} alt={room.name} loading="lazy" sizes="(max-width: 720px) 100vw, 33vw" />
       </a>
       <div className="room-card-body">
         <p className="room-card-tagline">{room.tagline}</p>

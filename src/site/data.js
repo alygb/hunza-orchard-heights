@@ -22,13 +22,23 @@ export const whatsappLink = (text = "") =>
   `https://wa.me/${HOTEL.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 export const AMENITIES = [
+  { icon: "flame", label: "Room heating" },
+  { icon: "drop", label: "24-hour hot water" },
+  { icon: "blanket", label: "Electric blankets in winter" },
+  { icon: "snow", label: "Air conditioning" },
+  { icon: "cup", label: "Breakfast included" },
   { icon: "wifi", label: "Free Wi-Fi" },
-  { icon: "bath", label: "Private Bathroom" },
-  { icon: "snow", label: "Air Conditioning" },
+  { icon: "bath", label: "Private bathroom" },
   { icon: "tv", label: "Television" },
-  { icon: "cup", label: "Breakfast Available" },
-  { icon: "bell", label: "Room Service" },
+  { icon: "bell", label: "Room service" },
 ];
+
+/* ---------- prices ----------
+   Room prices are per room, per night, in PKR. */
+export const PRICE_INCLUDES = "Breakfast & taxes included";
+
+// TODO: update now and then — used only for the approximate US$ price shown to foreign guests.
+export const PKR_PER_USD = 280;
 
 /* Room categories (from categoryData.js) */
 export const CATEGORIES = [
@@ -76,6 +86,7 @@ export const CATEGORIES = [
   },
   {
     id: "royal-suite",
+    // TODO: price needs correcting — it is currently lower than Deluxe Plus.
     aliases: ["royal-suite-view"],
     name: "Royal Suite",
     tagline: "Room to unwind.",
@@ -117,6 +128,25 @@ export const CATEGORIES = [
     image: "/images/standard-room.webp",
     views: ["Partial Rakaposhi View"],
   },
+];
+
+/* ---------- room photos ----------
+   Each room page shows its own photos first, then these shared hotel photos.
+   To add a room photo: put it in photos/ (e.g. photos/deluxe-plus-bathroom.jpg),
+   run `python scripts/optimize-images.py`, then add it to that room's `photos`:
+     photos: [{ src: "/images/deluxe-plus-bathroom.webp", alt: "Bathroom" }],
+   Aim for 4–6 per room: bed, bathroom, view from the window, balcony, seating. */
+export const HOTEL_PHOTOS = [
+  { src: "/images/peak.webp", alt: "Mountain view from the hotel" },
+  { src: "/images/hero.webp", alt: "Hunza Orchard Heights with the Karakoram behind" },
+  { src: "/images/orc.webp", alt: "The orchards around the hotel" },
+  { src: "/images/front.webp", alt: "Front of the hotel" },
+];
+
+export const roomPhotos = (room) => [
+  { src: room.image, alt: room.name },
+  ...(room.photos || []),
+  ...HOTEL_PHOTOS,
 ];
 
 export const findCategory = (id) =>
@@ -356,3 +386,67 @@ export const POLICIES = [
     ],
   },
 ];
+
+/* =====================================================
+   SERVICES & PACKAGES
+   TODO: keep only what the hotel really offers, and edit the wording.
+   Prices are "on request" — guests ask on WhatsApp.
+===================================================== */
+
+export const SERVICES = [
+  {
+    icon: "pin",
+    title: "Guided valley tours",
+    text: "Baltit and Altit forts, Eagle's Nest and the old villages of Karimabad with a local guide.",
+  },
+  {
+    icon: "car",
+    title: "Car with driver",
+    text: "Day trips to Attabad Lake, Passu Cones and the Khunjerab Pass on the China border.",
+  },
+  {
+    icon: "flame",
+    title: "Bonfire & BBQ nights",
+    text: "Evenings around the fire in the orchard, with a barbecue dinner under the stars.",
+  },
+  {
+    icon: "mountain",
+    title: "Airport pickup",
+    text: "We can meet you at Gilgit airport and bring you up the Karakoram Highway.",
+  },
+];
+
+export const PACKAGES = [
+  {
+    season: "March – April",
+    title: "Apricot blossom",
+    text: "Stay while the orchards bloom, with a guided blossom walk and a valley tour.",
+  },
+  {
+    season: "All year",
+    title: "Honeymoon",
+    text: "A mountain-view room decorated for your arrival and a private candle-lit dinner.",
+  },
+  {
+    season: "September – November",
+    title: "Autumn colours",
+    text: "Golden poplars, clear views and a day trip to Passu and Attabad Lake.",
+  },
+];
+
+/* =====================================================
+   REVIEWS
+   Only real reviews from real guests — copy them from Google or
+   TripAdvisor (with the guest's first name). The reviews section
+   stays hidden until this list has at least one entry.
+   Example:
+   { name: "Sara", from: "Lahore", date: "October 2026", source: "Google",
+     text: "The view of Rakaposhi from our room was unforgettable..." },
+===================================================== */
+
+export const REVIEWS = [];
+
+// Fill in once you have a Google or TripAdvisor rating, e.g. { value: 4.8, count: 37, source: "Google", url: "https://g.page/..." }
+export const RATING = { value: null, count: null, source: "Google", url: "" };
+
+export const formatUSD = (pkr) => `≈ US$${Math.round(pkr / PKR_PER_USD).toLocaleString("en-US")}`;

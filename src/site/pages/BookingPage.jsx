@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  CATEGORIES, HOTEL, addDays, findCategory, formatPKR, nightsBetween, prettyDate, todayISO, whatsappLink,
+  CATEGORIES, HOTEL, PRICE_INCLUDES, addDays, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
 import { Img, Icon, RoomCard, SiteNav } from "../ui";
 import { scrollBehavior, useReveal } from "../hooks";
@@ -92,7 +92,7 @@ export default function BookingPage({ categoryId }) {
       `Check-in: ${prettyDate(checkIn)}`,
       `Check-out: ${prettyDate(checkOut)} (${nights} night${nights > 1 ? "s" : ""})`,
       `Guests: ${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`,
-      `Estimated total: ${formatPKR(total)}`,
+      `Estimated total: ${formatPKR(total)} (${PRICE_INCLUDES.toLowerCase()})`,
       ``,
       `Name: ${guest.name.trim()}`,
       `Phone: ${guest.phone.trim()}`,
@@ -129,7 +129,7 @@ export default function BookingPage({ categoryId }) {
               <div><dt>Check-in</dt><dd>{prettyDate(checkIn)}</dd></div>
               <div><dt>Check-out</dt><dd>{prettyDate(checkOut)}</dd></div>
               <div><dt>Guests</dt><dd>{adults} adults{children ? `, ${children} children` : ""}</dd></div>
-              <div className="is-total"><dt>Estimated total</dt><dd>{formatPKR(total)}</dd></div>
+              <div className="is-total"><dt>Estimated total</dt><dd>{formatPKR(total)} <small>{formatUSD(total)} · {PRICE_INCLUDES}</small></dd></div>
             </dl>
           </div>
 
@@ -302,6 +302,7 @@ export default function BookingPage({ categoryId }) {
                 <span>Estimated total</span>
                 <strong>{room && nights ? formatPKR(total) : "—"}</strong>
               </div>
+              {room && nights > 0 && <p className="summary-note">{formatUSD(total)} · {PRICE_INCLUDES}</p>}
             </div>
           </div>
           <div className="summary-help">

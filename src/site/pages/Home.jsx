@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, POLICIES, SEASONS, VIEWS,
+  CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, PACKAGES, POLICIES, RATING, REVIEWS, SEASONS, SERVICES, VIEWS,
   directionsUrl, formatPKR, mapEmbedUrl, roomsWithView, whatsappLink,
 } from "../data";
 import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { scrollBehavior, useReveal, useHashScroll } from "../hooks";
+import { track } from "../analytics";
 
 function useHunzaTime() {
   const fmt = () =>
@@ -174,6 +175,45 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ============ REVIEWS (hidden until real reviews are added in data.js) ============ */}
+      {REVIEWS.length > 0 && (
+        <section className="section reviews" id="reviews">
+          <div className="section-head reveal">
+            <div>
+              <p className="eyebrow">Guest reviews</p>
+              <h2>In their <em>words.</em></h2>
+            </div>
+            {RATING.value && (
+              <a
+                className="rating-badge section-head-side"
+                href={RATING.url || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <strong>{RATING.value.toFixed(1)}</strong>
+                <span className="stars" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span key={n} className={n <= Math.round(RATING.value) ? "is-on" : ""}><Icon name="star" size={16} /></span>
+                  ))}
+                </span>
+                <small>{RATING.count} reviews on {RATING.source}</small>
+              </a>
+            )}
+          </div>
+          <div className="review-grid">
+            {REVIEWS.map((r) => (
+              <figure key={r.name + r.text.slice(0, 20)} className="review-card reveal">
+                <blockquote>“{r.text}”</blockquote>
+                <figcaption>
+                  <strong>{r.name}</strong>
+                  <span>{[r.from, r.date, r.source && `via ${r.source}`].filter(Boolean).join(" · ")}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ============ DINING ============ */}
       <section className="dining" id="dining">
         <div className="dining-media reveal">
@@ -191,6 +231,57 @@ export default function Home() {
             <div><dt>Breakfast</dt><dd>Start the day with a mountain view before heading out.</dd></div>
             <div><dt>Room service</dt><dd>Dine privately in your room whenever you prefer.</dd></div>
           </dl>
+        </div>
+      </section>
+
+      {/* ============ SERVICES & PACKAGES ============ */}
+      <section className="section services" id="experiences">
+        <div className="section-head reveal">
+          <div>
+            <p className="eyebrow">Experiences</p>
+            <h2>More than <em>a room.</em></h2>
+          </div>
+          <p className="muted section-head-side">
+            Tours, transport and evenings in the orchard, arranged by our team. Prices on request.
+          </p>
+        </div>
+
+        <div className="service-grid">
+          {SERVICES.map((s) => (
+            <article key={s.title} className="service-card reveal">
+              <span className="policy-icon"><Icon name={s.icon} size={22} /></span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+              <a
+                className="link"
+                href={whatsappLink(`Hello ${HOTEL.name}, I'd like to know more about: ${s.title}.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("Service enquiry", { service: s.title })}
+              >
+                Ask on WhatsApp <Icon name="arrow" size={16} />
+              </a>
+            </article>
+          ))}
+        </div>
+
+        <div className="package-row">
+          {PACKAGES.map((p) => (
+            <article key={p.title} className="package-card reveal">
+              <p className="eyebrow eyebrow-light"><Icon name="gift" size={15} /> {p.season}</p>
+              <h3>{p.title} <em>package</em></h3>
+              <p>{p.text}</p>
+              <a
+                className="btn btn-light"
+                href={whatsappLink(`Hello ${HOTEL.name}, I'm interested in the ${p.title} package. Could you send me the details and price?`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("Package enquiry", { package: p.title })}
+              >
+                Ask for details <Icon name="arrow" />
+              </a>
+            </article>
+          ))}
         </div>
       </section>
 

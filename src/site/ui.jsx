@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIES, HOTEL, LOWEST_PRICE, addDays, formatPKR, todayISO } from "./data";
+import { CATEGORIES, HOTEL, LOWEST_PRICE, addDays, formatPKR, formatUSD, todayISO } from "./data";
 import { IMAGE_VARIANTS } from "./images";
 import { scrollBehavior } from "./hooks";
 
@@ -30,6 +30,12 @@ const PATHS = {
   tv: <><rect x="3" y="5" width="18" height="12" rx="1.5" /><path d="M8 21h8" /></>,
   cup: <><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6Z" /><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" /><path d="M8 2v3M12 2v3" /></>,
   bell: <><path d="M4 18h16" /><path d="M6 18a6 6 0 0 1 12 0" /><path d="M12 9V7" /><path d="M3 21h18" /></>,
+  flame: <path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-3.5-9.5C12 7 11 9 11 11c-1-.5-2-2-2-3.5C7 9 6 11.5 6 15a6 6 0 0 0 6 6Z" />,
+  drop: <><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" /><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" /></>,
+  blanket: <><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 11h18" /><path d="M8 15l1.5-1.5L11 15l1.5-1.5L14 15l1.5-1.5L17 15" /></>,
+  car: <><path d="M5 17H3v-4l2-5h14l2 5v4h-2" /><path d="M3 13h18" /><circle cx="7.5" cy="17" r="2" /><circle cx="16.5" cy="17" r="2" /><path d="M9.5 17h5" /></>,
+  star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9Z" />,
+  gift: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v9h14v-9M12 8v13" /><path d="M12 8S10.5 3 8 4s1 4 4 4c3 0 6.5-3 4-4s-4 4-4 4" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" /></>,
 };
 
@@ -242,6 +248,7 @@ export function SiteFooter() {
         <div className="footer-col">
           <h4>Discover</h4>
           {NAV.slice(1).map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+          <a href="/#experiences">Experiences & packages</a>
           <a href="/#policies">Hotel policies</a>
           <a href="/privacy">Privacy policy</a>
         </div>
@@ -273,7 +280,7 @@ export function MobileBookBar({ href = "/booking", price = LOWEST_PRICE, label =
         <div>
           <small>From</small>
           <strong>{formatPKR(price)}</strong>
-          <small>/ night</small>
+          <small>/ night · {formatUSD(price)}</small>
         </div>
       )}
       <a href={href} className="btn btn-primary">{label} <Icon name="arrow" /></a>
@@ -390,6 +397,7 @@ export function RoomCard({ room, nights, onSelect, selected }) {
             <small>{nights ? `${nights} night${nights > 1 ? "s" : ""}` : "From"}</small>
             <strong>{formatPKR(nights ? room.price * nights : room.price)}</strong>
             {!nights && <small>/ night</small>}
+            <small className="price-usd">{formatUSD(nights ? room.price * nights : room.price)}</small>
           </div>
           {onSelect ? (
             <button type="button" className={`btn ${selected ? "btn-primary" : "btn-outline"}`} onClick={() => onSelect(room.id)}>

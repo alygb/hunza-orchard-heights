@@ -4,7 +4,7 @@
    and by the build-time pre-renderer (scripts/prerender.mjs).
 ===================================================== */
 
-import { AMENITIES, CATEGORIES, HOTEL, LOWEST_PRICE, findCategory, formatPKR } from "./data";
+import { AMENITIES, CATEGORIES, HOTEL, LOWEST_PRICE, RATING, findCategory, formatPKR } from "./data";
 
 // TODO: set this to the live domain once you have one (no trailing slash).
 export const SITE_URL = "https://hunzaorchardheights.com";
@@ -101,6 +101,10 @@ export function hotelJsonLd() {
     checkoutTime: "12:00",
     numberOfRooms: CATEGORIES.reduce((n, c) => n + c.rooms.length, 0),
     petsAllowed: false,
+    // Only added once a real rating is filled in (data.js -> RATING)
+    ...(RATING.value && RATING.count && {
+      aggregateRating: { "@type": "AggregateRating", ratingValue: RATING.value, reviewCount: RATING.count, bestRating: 5 },
+    }),
     amenityFeature: AMENITIES.map((a) => ({
       "@type": "LocationFeatureSpecification",
       name: a.label,

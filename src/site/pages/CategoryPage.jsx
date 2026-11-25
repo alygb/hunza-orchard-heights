@@ -1,10 +1,12 @@
-import { AMENITIES, CATEGORIES, findCategory, formatPKR } from "../data";
-import { Img, Icon, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { useState } from "react";
+import { AMENITIES, CATEGORIES, PRICE_INCLUDES, findCategory, formatPKR, formatUSD, roomPhotos } from "../data";
+import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { useReveal } from "../hooks";
 import NotFound from "./NotFound";
 
 export default function CategoryPage({ categoryId }) {
   const room = findCategory(categoryId);
+  const [photo, setPhoto] = useState(null);
   useReveal([categoryId]);
 
   if (!room) {
@@ -18,6 +20,7 @@ export default function CategoryPage({ categoryId }) {
     );
   }
 
+  const photos = roomPhotos(room);
   const others = CATEGORIES.filter((c) => c.id !== room.id).slice(0, 3);
 
   return (
@@ -44,6 +47,24 @@ export default function CategoryPage({ categoryId }) {
               <div><dt><Icon name="users" /> Guests</dt><dd>Up to {room.guests}</dd></div>
               <div><dt><Icon name="eye" /> Views</dt><dd>{room.views.length}</dd></div>
             </dl>
+          </section>
+
+          <section className="room-block reveal">
+            <p className="eyebrow">Photos</p>
+            <h2>A look <em>around.</em></h2>
+            <div className="room-photos">
+              {photos.map((p, i) => (
+                <button
+                  type="button"
+                  key={p.src}
+                  className={`room-photo ${i === 0 ? "is-main" : ""}`}
+                  onClick={() => setPhoto(i)}
+                  aria-label={`Enlarge photo: ${p.alt}`}
+                >
+                  <Img src={p.src} alt={p.alt} loading="lazy" sizes={i === 0 ? "(max-width: 1024px) 100vw, 60vw" : "(max-width: 1024px) 50vw, 20vw"} />
+                </button>
+              ))}
+            </div>
           </section>
 
           <section className="room-block reveal">
@@ -74,11 +95,13 @@ export default function CategoryPage({ categoryId }) {
               <strong>{formatPKR(room.price)}</strong>
               <small>/ night</small>
             </div>
+            <p className="price-usd">{formatUSD(room.price)} per night · {PRICE_INCLUDES}</p>
             <p className="book-card-note">Choose your dates to request this room.</p>
             <StaySearch categoryId={room.id} variant="card" />
             <ul className="book-card-perks">
               <li><Icon name="check" size={16} /> No payment needed to request</li>
-              <li><Icon name="check" size={16} /> Our team confirms by phone or email</li>
+              <li><Icon name="check" size={16} /> Breakfast and taxes included</li>
+              <li><Icon name="check" size={16} /> Our team confirms on WhatsApp</li>
             </ul>
           </div>
         </aside>
@@ -99,6 +122,10 @@ export default function CategoryPage({ categoryId }) {
 
       <SiteFooter />
       <MobileBookBar href={`/booking/${room.id}`} price={room.price} label="Book" />
+
+      {photo !== null && (
+        <Lightbox images={photos} index={photo} onChange={setPhoto} onClose={() => setPhoto(null)} />
+      )}
     </div>
   );
 }

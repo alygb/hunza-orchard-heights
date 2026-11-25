@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "../site/bookingApi";
-import { CATEGORIES, DEPOSIT, HOTEL, addDays, formatPKR, nightsBetween } from "../site/data";
+import { DEPOSIT, HOTEL, ROOM_TYPES, addDays, bookableRooms, formatPKR, nightsBetween, roomTypeName, stayTotal } from "../site/data";
 
 /* =====================================================
    ADMIN — shared helpers
@@ -12,11 +12,19 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 /* ---------- rooms ---------- */
 
-export const ALL_ROOMS = CATEGORIES.flatMap((c) =>
-  c.rooms.map((number) => ({ number, categoryId: c.id, categoryName: c.name }))
-);
-export const TOTAL_ROOMS = ALL_ROOMS.length;
-export const categoryName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
+/* Room types shown in the dashboard (hidden ones are left out) — read live, since
+   /admin → Rooms can change them while the dashboard is open */
+export const activeTypes = () => ROOM_TYPES.filter((c) => c.active);
+
+export const allRooms = () =>
+  activeTypes().flatMap((c) =>
+    c.rooms.map((number) => ({ number, categoryId: c.id, categoryName: c.name, outOfService: c.outOfService.includes(number) }))
+  );
+
+/* Rooms that can be sold (out-of-service rooms don't count) */
+export const sellableRoomCount = () => activeTypes().reduce((n, c) => n + bookableRooms(c), 0);
+
+export const categoryName = roomTypeName;
 
 /* ---------- statuses ---------- */
 
@@ -27,7 +35,7 @@ export const STATUS = {
   checked_in: { label: "Checked in", tone: "pine" },
   checked_out: { label: "Checked out", tone: "grey" },
   cancelled: { label: "Cancelled", tone: "red" },
-  declined: { label: "Declined", tone: "red" },
+  declined: { label: "Rejected", tone: "red" },
 };
 export const STATUS_KEYS = Object.keys(STATUS);
 
@@ -75,7 +83,9 @@ export const coversNight = (b, date) => b.check_in <= date && date < b.check_out
 export const pkr = formatPKR;
 /* Prices and deposit % follow what's set in Website → Prices */
 export const depositPercent = () => DEPOSIT.percent;
-export const priceFor = (roomId, nights, rooms) => (CATEGORIES.find((c) => c.id === roomId)?.price ?? 0) * nights * rooms;
+/* Total for a stay, including seasonal offers — same rules as the website and booking server */
+export const priceFor = (roomId, checkIn, checkOut, rooms) =>
+  stayTotal(ROOM_TYPES.find((c) => c.id === roomId), checkIn, checkOut, rooms);
 export const depositFor = (total) => Math.round((total * DEPOSIT.percent) / 100);
 export const balanceDue = (b) => Math.max(0, (b.total_pkr ?? 0) - (b.paid_pkr ?? 0));
 

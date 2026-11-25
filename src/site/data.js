@@ -148,9 +148,19 @@ export const HOTEL_PHOTOS = [
 
 export const roomPhotos = (room) => [
   { src: room.image, alt: room.name },
-  ...(room.photos || []),
+  ...(room.photos || []).filter((p) => p.src !== room.image),
   ...HOTEL_PHOTOS,
 ];
+
+/* Every room type, including ones hidden from the website (old bookings still refer to them).
+   CATEGORIES (above) holds only the ones shown on the website. Both are updated from /admin → Rooms. */
+export const ROOM_TYPES = CATEGORIES.map((c) => c);
+for (const c of ROOM_TYPES) {
+  c.active = true;
+  c.outOfService = [];
+}
+
+export const roomTypeName = (id) => ROOM_TYPES.find((c) => c.id === id)?.name ?? id;
 
 export const findCategory = (id) =>
   CATEGORIES.find((c) => c.id === id || c.aliases?.includes(id)) || null;
@@ -626,7 +636,7 @@ Object.defineProperty(POLICIES.find((x) => x.title === "Payment").items, 0, {
    default written in this file.
 ===================================================== */
 
-export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "reviews", "rating", "payment"];
+export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "reviews", "rating", "payment", "rooms", "seasons"];
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 const text = (v, max = 2000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -635,7 +645,7 @@ const replaceAll = (arr, items) => arr.splice(0, arr.length, ...items);
 /* Apply a { key: value } map from site_content. Unknown or malformed values are ignored. */
 export function applyContent(content) {
   if (!isObj(content)) return;
-  const { contact, rates, roads, services, packages, reviews, rating, payment } = content;
+  const { contact, rates, roads, services, packages, reviews, rating, payment, rooms, seasons } = content;
 
   if (isObj(contact)) {
     if (text(contact.phone)) HOTEL.phone = text(contact.phone, 40);
@@ -643,12 +653,33 @@ export function applyContent(content) {
     if (text(contact.email).includes("@")) HOTEL.email = text(contact.email, 160);
   }
 
+  if (Array.isArray(rooms)) applyRoomTypes(rooms);
+
+  if (Array.isArray(seasons)) {
+    replaceAll(
+      OFFERS,
+      seasons
+        .filter((x) => isObj(x) && DATE_RE.test(x.start ?? "") && DATE_RE.test(x.end ?? "") && x.start <= x.end)
+        .map((x) => ({
+          name: text(x.name, 80) || "Seasonal price",
+          start: x.start,
+          end: x.end,
+          percent: Math.max(-90, Math.min(300, Number(x.percent) || 0)),
+          rooms: Array.isArray(x.rooms) ? x.rooms.filter((r) => typeof r === "string") : [],
+          show: x.show !== false,
+        }))
+        .filter((x) => x.percent !== 0)
+    );
+  }
+
   if (isObj(rates)) {
     if (isObj(rates.rooms)) {
-      for (const c of CATEGORIES) {
+      for (const c of ROOM_TYPES) {
         const price = Number(rates.rooms[c.id]);
         if (Number.isInteger(price) && price > 0) c.price = price;
       }
+      // a room type without a price can't be booked, so keep it off the website
+      replaceAll(CATEGORIES, ROOM_TYPES.filter((c) => c.active && c.price > 0 && bookableRooms(c) > 0));
       LOWEST_PRICE = Math.min(...CATEGORIES.map((c) => c.price));
       HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
     }
@@ -701,7 +732,13 @@ export function applyContent(content) {
 export function currentContent() {
   return {
     contact: { phone: HOTEL.phone, whatsapp: HOTEL.whatsapp, email: HOTEL.email },
-    rates: { depositPercent: DEPOSIT.percent, rooms: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.price])) },
+    rates: { depositPercent: DEPOSIT.percent, rooms: Object.fromEntries(ROOM_TYPES.map((c) => [c.id, c.price])) },
+    rooms: ROOM_TYPES.map((c) => ({
+      id: c.id, name: c.name, tagline: c.tagline, description: c.description, guests: c.guests,
+      floorLabel: c.floorLabel ?? "", views: [...c.views], rooms: [...c.rooms], outOfService: [...c.outOfService],
+      image: c.image, photos: (c.photos ?? []).map((p) => ({ ...p })), active: c.active,
+    })),
+    seasons: OFFERS.map((o) => ({ ...o, rooms: [...o.rooms] })),
     roads: ROADS.map((r) => ({ id: r.id, name: r.name, status: r.status, note: r.note, updated: r.updated })),
     services: SERVICES.map((x) => ({ ...x })),
     packages: PACKAGES.map((x) => ({ ...x })),
@@ -714,4 +751,80 @@ export function currentContent() {
       cardLink: DEPOSIT.cardLink,
     },
   };
+}
+
+/* =====================================================
+   ROOM TYPES + SEASONAL PRICES (from /admin → Rooms / Pricing)
+===================================================== */
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/* Seasonal offers and surcharges, e.g. { name: "Winter offer", start, end, percent: -25, rooms: [], show: true } */
+export const OFFERS = [];
+
+/* Rooms that can actually be sold (not out of service) */
+export const bookableRooms = (c) => c.rooms.filter((n) => !c.outOfService.includes(n)).length;
+
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+
+function applyRoomTypes(list) {
+  const defaults = Object.fromEntries(ROOM_TYPES.map((c) => [c.id, c]));
+  const next = [];
+  for (const r of list) {
+    if (!r || typeof r !== "object" || !slug(r.id ?? "")) continue;
+    const id = slug(r.id);
+    const base = defaults[id] ?? { id, price: 0, views: [], rooms: [], image: "/images/hero.webp", tagline: "", description: "" };
+    const strings = (v, max) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, max)) : null);
+    const photos = Array.isArray(r.photos)
+      ? r.photos.filter((x) => x && typeof x.src === "string" && x.src).map((x) => ({ src: x.src, alt: String(x.alt ?? "").slice(0, 120) }))
+      : base.photos;
+    Object.assign(base, {
+      id,
+      name: String(r.name ?? base.name ?? id).slice(0, 80),
+      tagline: String(r.tagline ?? base.tagline ?? "").slice(0, 120),
+      description: String(r.description ?? base.description ?? "").slice(0, 1200),
+      guests: Number.isInteger(Number(r.guests)) && Number(r.guests) > 0 ? Number(r.guests) : base.guests ?? 2,
+      floorLabel: String(r.floorLabel ?? base.floorLabel ?? "").slice(0, 60),
+      views: strings(r.views, 60) ?? base.views,
+      rooms: strings(r.rooms, 12) ?? base.rooms,
+      outOfService: strings(r.outOfService, 12) ?? [],
+      image: typeof r.image === "string" && r.image ? r.image : base.image,
+      photos,
+      active: r.active !== false,
+    });
+    next.push(base);
+  }
+  if (!next.length) return;
+  replaceAll(ROOM_TYPES, next);
+  replaceAll(CATEGORIES, next.filter((c) => c.active && c.price > 0 && bookableRooms(c) > 0));
+  if (CATEGORIES.length) {
+    LOWEST_PRICE = Math.min(...CATEGORIES.map((c) => c.price));
+    HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
+  }
+}
+
+/* The offer (or surcharge) that applies to a room type on a date — first match wins */
+export const offerOn = (roomId, date) =>
+  OFFERS.find((o) => o.start <= date && date <= o.end && (o.rooms.length === 0 || o.rooms.includes(roomId))) ?? null;
+
+/* Price of one room for one night. Must match supabase/functions/_shared/booking.ts */
+export function nightlyPrice(room, date) {
+  const o = offerOn(room.id, date);
+  return o ? Math.round(room.price * (1 + o.percent / 100)) : room.price;
+}
+
+/* Total for a stay (all nights, all rooms) */
+export function stayTotal(room, checkIn, checkOut, rooms = 1) {
+  if (!room || !checkIn || !checkOut) return 0;
+  let sum = 0;
+  for (let d = checkIn; d < checkOut; d = addDays(d, 1)) sum += nightlyPrice(room, d);
+  return sum * rooms;
+}
+
+/* What to show as "from" price today: the current price, plus the normal price if an offer is on */
+export function priceToday(room) {
+  const today = todayISO();
+  const o = offerOn(room.id, today);
+  const price = nightlyPrice(room, today);
+  return { price, base: room.price, offer: o && o.show && o.percent < 0 ? o : null };
 }

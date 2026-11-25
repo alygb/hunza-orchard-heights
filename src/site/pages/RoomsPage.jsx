@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { AMENITIES, CATEGORIES, PRICE_INCLUDES, formatPKR, formatUSD } from "../data";
-import { Img, Icon, MobileBookBar, PageHeader, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { AMENITIES, CATEGORIES, PRICE_INCLUDES } from "../data";
+import { FromPrice, Img, Icon, MobileBookBar, PageHeader, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { useReveal } from "../hooks";
 
 const FILTERS = [
@@ -87,12 +87,7 @@ export default function RoomsPage() {
                 </ul>
 
                 <div className="room-row-foot">
-                  <div className="price">
-                    <small>From</small>
-                    <strong>{formatPKR(room.price)}</strong>
-                    <small>/ night</small>
-                    <small className="price-usd">{formatUSD(room.price)} · {PRICE_INCLUDES}</small>
-                  </div>
+                  <FromPrice room={room} note={PRICE_INCLUDES} />
                   <div className="btn-group">
                     <a href={`/category/${room.id}`} className="btn btn-outline">Details</a>
                     <a href={`/booking/${room.id}`} className="btn btn-primary">Book <Icon name="arrow" /></a>

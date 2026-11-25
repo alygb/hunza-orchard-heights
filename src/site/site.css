@@ -3748,3 +3748,24 @@ h3 em {
   height: 1px;
   overflow: hidden;
 }
+
+/* =====================================================
+   SEASONAL OFFERS
+===================================================== */
+
+.price-was {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.offer-tag {
+  flex-basis: 100%;
+  justify-self: start;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--apricot-soft);
+  color: #7a4316;
+  font-size: 12px;
+  font-weight: 700;
+}

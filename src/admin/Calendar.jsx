@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { Icon } from "../site/ui";
-import { CATEGORIES } from "../site/data";
-import { HOLDING, addDays, coversNight, dayLabel, shortDate, todayPK } from "./lib";
+import { bookableRooms } from "../site/data";
+import { HOLDING, activeTypes, addDays, coversNight, dayLabel, shortDate, todayPK } from "./lib";
 import { Empty, StatusBadge } from "./ui";
 
 const DAYS = 21;
@@ -32,7 +32,7 @@ export default function Calendar({ bookings, onOpen }) {
   /* Rooms of a category still free each night (counting unassigned bookings too) */
   const freeFor = (cat, date) => {
     const used = holding.filter((b) => b.room_id === cat.id && coversNight(b, date)).reduce((n, b) => n + b.rooms, 0);
-    return cat.rooms.length - used;
+    return bookableRooms(cat) - used;
   };
 
   const unassigned = holding
@@ -75,22 +75,22 @@ export default function Calendar({ bookings, onOpen }) {
             ))}
           </div>
 
-          {CATEGORIES.map((cat) => (
+          {activeTypes().map((cat) => (
             <Fragment key={cat.id}>
               <div className="adm-cal-row adm-cal-cat" style={cols}>
                 <strong title={cat.name}>{cat.name}</strong>
                 {days.map((d) => {
                   const free = freeFor(cat, d);
                   return (
-                    <span key={d} className={free <= 0 ? "is-full" : ""} title={`${free} of ${cat.rooms.length} free on ${shortDate(d)}`}>
+                    <span key={d} className={free <= 0 ? "is-full" : ""} title={`${free} of ${bookableRooms(cat)} free on ${shortDate(d)}`}>
                       {free <= 0 ? "Full" : `${free} free`}
                     </span>
                   );
                 })}
               </div>
               {cat.rooms.map((room) => (
-                <div key={room} className="adm-cal-row adm-cal-room" style={cols}>
-                  <span className="adm-cal-label">{room}</span>
+                <div key={room} className={`adm-cal-row adm-cal-room ${cat.outOfService.includes(room) ? "is-oos" : ""}`} style={cols}>
+                  <span className="adm-cal-label">{room}{cat.outOfService.includes(room) && <small>out of service</small>}</span>
                   {days.map((d, i) => (
                     <span key={d} className={`adm-cal-cell ${d === today ? "is-today" : ""}`} style={{ gridColumn: i + 2 }} />
                   ))}

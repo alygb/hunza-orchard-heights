@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  CATEGORIES, DEPOSIT, HOTEL, PRICE_INCLUDES, addDays, depositAmount, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
+  CATEGORIES, DEPOSIT, HOTEL, PRICE_INCLUDES, addDays, stayTotal, depositAmount, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
 import { Img, Icon, RoomCard, SiteNav } from "../ui";
 import { scrollBehavior, useReveal } from "../hooks";
@@ -53,7 +53,7 @@ export default function BookingPage({ categoryId }) {
   const room = findCategory(roomId);
   const nights = nightsBetween(checkIn, checkOut);
   const totalGuests = adults + children;
-  const total = room ? room.price * nights * rooms : 0;
+  const total = room && nights > 0 ? stayTotal(room, checkIn, checkOut, rooms) : 0;
   const roomsNeeded = (r) => Math.ceil(totalGuests / r.guests);
 
   const go = (n) => {
@@ -256,7 +256,7 @@ export default function BookingPage({ categoryId }) {
                   const fits = need <= r.rooms.length && need <= 3;
                   return (
                     <div key={r.id} className={`pick ${fits ? "" : "is-disabled"}`}>
-                      <RoomCard room={r} nights={nights} selected={roomId === r.id} onSelect={fits ? selectRoom : undefined} />
+                      <RoomCard room={r} nights={nights} stay={stayTotal(r, checkIn, checkOut, 1)} selected={roomId === r.id} onSelect={fits ? selectRoom : undefined} />
                       {fits && need > 1 && <p className="pick-note">Your group needs {need} rooms in this category.</p>}
                       {!fits && <p className="pick-note">Too small for {totalGuests} guests — try a Family Room.</p>}
                     </div>
@@ -327,7 +327,7 @@ export default function BookingPage({ categoryId }) {
                 <div><dt>Guests</dt><dd>{adults} adult{adults > 1 ? "s" : ""}{children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}</dd></div>
                 <div><dt>Rooms</dt><dd>{rooms}</dd></div>
                 {room && nights > 0 && (
-                  <div><dt>{formatPKR(room.price)} × {nights} night{nights > 1 ? "s" : ""}{rooms > 1 ? ` × ${rooms}` : ""}</dt><dd>{formatPKR(total)}</dd></div>
+                  <div><dt>{nights} night{nights > 1 ? "s" : ""}{rooms > 1 ? ` × ${rooms} rooms` : ""}</dt><dd>{formatPKR(total)}</dd></div>
                 )}
               </dl>
               <div className="summary-total">

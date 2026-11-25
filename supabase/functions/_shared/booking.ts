@@ -40,25 +40,95 @@ export type Booking = {
   special_request: string | null;
 };
 
-/* Prices / deposit % edited in /admin → Website (site_content key "rates") */
-export type RatesOverride = { depositPercent?: unknown; rooms?: Record<string, unknown> } | null | undefined;
+/* =====================================================
+   Live prices from /admin (site_content):
+     rates   { depositPercent, rooms: { id: price } }
+     rooms   [{ id, name, guests, rooms: ["501"], outOfService: ["502"], active }]
+     seasons [{ name, start: "YYYY-MM-DD", end: "YYYY-MM-DD", percent: -25, rooms: [] }]
+   Anything missing or malformed falls back to rates.json.
+===================================================== */
+export type Season = { name: string; start: string; end: string; percent: number; rooms: string[] };
+export type SiteContent = { rates?: unknown; rooms?: unknown; seasons?: unknown } | null | undefined;
+export type LiveRates = { rooms: Record<string, Rate>; depositPercent: number; seasons: Season[] };
 
-export function effectiveRates(override: RatesOverride): { rooms: Record<string, Rate>; depositPercent: number } {
-  const rooms: Record<string, Rate> = {};
-  for (const [id, rate] of Object.entries(ROOMS)) {
-    const p = Number(override?.rooms?.[id]);
-    rooms[id] = Number.isInteger(p) && p > 0 ? { ...rate, price: p } : rate;
+// deno-lint-ignore no-explicit-any
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+
+export function effectiveRates(content: SiteContent): LiveRates {
+  const c = isObj(content) ? content : {};
+  const rates = isObj(c.rates) ? c.rates : {};
+  const prices = isObj(rates.rooms) ? rates.rooms : {};
+
+  // Room types: the dashboard list replaces the defaults when it exists
+  let types: Record<string, Rate> = { ...ROOMS };
+  if (Array.isArray(c.rooms)) {
+    types = {};
+    for (const r of c.rooms) {
+      if (!isObj(r) || typeof r.id !== "string" || r.active === false) continue;
+      const numbers: string[] = Array.isArray(r.rooms) ? r.rooms.filter((x: unknown) => typeof x === "string") : [];
+      const out: string[] = Array.isArray(r.outOfService) ? r.outOfService : [];
+      const guests = Number(r.guests);
+      types[r.id] = {
+        name: str(r.name, 80) || ROOMS[r.id]?.name || r.id,
+        guests: Number.isInteger(guests) && guests > 0 ? guests : (ROOMS[r.id]?.guests ?? 2),
+        units: numbers.filter((n) => !out.includes(n)).length,
+        price: ROOMS[r.id]?.price ?? 0,
+      };
+    }
   }
-  const pct = Number(override?.depositPercent);
-  return { rooms, depositPercent: Number.isInteger(pct) && pct >= 0 && pct <= 100 ? pct : DEPOSIT_PERCENT };
+
+  const live: Record<string, Rate> = {};
+  for (const [id, rate] of Object.entries(types)) {
+    const p = Number(prices[id]);
+    const price = Number.isInteger(p) && p > 0 ? p : rate.price;
+    if (price > 0 && rate.units > 0) live[id] = { ...rate, price };
+  }
+
+  const seasons: Season[] = Array.isArray(c.seasons)
+    ? c.seasons
+      .filter((x: unknown) => isObj(x) && DATE_RE.test(String(x.start)) && DATE_RE.test(String(x.end)))
+      .map((x: Record<string, unknown>) => ({
+        name: str(x.name, 80),
+        start: String(x.start),
+        end: String(x.end),
+        percent: Math.max(-90, Math.min(300, Number(x.percent) || 0)),
+        rooms: Array.isArray(x.rooms) ? x.rooms.filter((r) => typeof r === "string") as string[] : [],
+      }))
+      .filter((x: Season) => x.start <= x.end && x.percent !== 0)
+    : [];
+
+  const pct = Number(rates.depositPercent);
+  return {
+    rooms: live,
+    depositPercent: Number.isInteger(pct) && pct >= 0 && pct <= 100 ? pct : DEPOSIT_PERCENT,
+    seasons,
+  };
+}
+
+const addDay = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/* Price for one room on one night: the first matching seasonal offer applies */
+export function nightlyPrice(base: number, roomId: string, date: string, seasons: Season[]): number {
+  const s = seasons.find((x) => x.start <= date && date <= x.end && (x.rooms.length === 0 || x.rooms.includes(roomId)));
+  return s ? Math.round(base * (1 + s.percent / 100)) : base;
+}
+
+export function stayTotal(base: number, roomId: string, checkIn: string, nights: number, rooms: number, seasons: Season[]): number {
+  let sum = 0;
+  for (let i = 0; i < nights; i++) sum += nightlyPrice(base, roomId, addDay(checkIn, i), seasons);
+  return sum * rooms;
 }
 
 export function validate(
   input: Record<string, unknown>,
   today: string = todayInPakistan(),
-  override?: RatesOverride,
+  content?: SiteContent,
 ): { booking?: Booking; error?: string } {
-  const live = effectiveRates(override);
+  const live = effectiveRates(content);
   const ref = str(input.ref, 20).toUpperCase();
   const roomId = str(input.roomId, 60);
   const checkIn = str(input.checkIn, 10);
@@ -85,7 +155,7 @@ export function validate(
   if (phone.replace(/\D/g, "").length < 7) return { error: "A valid phone number is required." };
   if (!EMAIL_RE.test(email)) return { error: "A valid email is required." };
 
-  const total = rate.price * nights * rooms;
+  const total = stayTotal(rate.price, roomId, checkIn, nights, rooms, live.seasons);
   return {
     booking: {
       ref,

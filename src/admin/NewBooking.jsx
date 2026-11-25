@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { CATEGORIES } from "../site/data";
 import {
-  ALL_ROOMS, SOURCES, STATUS,
+  SOURCES, STATUS, allRooms,
   addDays, categoryName, depositFor, depositPercent, newRef, nightsBetween, pkr, priceFor, roomConflicts, todayPK,
 } from "./lib";
 
@@ -30,13 +30,13 @@ export default function NewBooking({ bookings, onCreate, go }) {
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const nights = nightsBetween(f.check_in, f.check_out);
-  const autoTotal = priceFor(f.room_id, Math.max(nights, 0), f.rooms);
+  const autoTotal = nights > 0 ? priceFor(f.room_id, f.check_in, f.check_out, f.rooms) : 0;
   const total = f.total_override === "" ? autoTotal : Number(f.total_override);
   const conflicts = useMemo(
     () => roomConflicts({ id: -1, check_in: f.check_in, check_out: f.check_out }, f.room_numbers, bookings),
     [f.check_in, f.check_out, f.room_numbers, bookings]
   );
-  const catRooms = ALL_ROOMS.filter((r) => r.categoryId === f.room_id);
+  const catRooms = allRooms().filter((r) => r.categoryId === f.room_id && !r.outOfService);
 
   async function submit(e) {
     e.preventDefault();

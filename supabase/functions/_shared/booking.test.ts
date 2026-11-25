@@ -50,13 +50,13 @@ Deno.test("rejects bad input", () => {
 });
 
 Deno.test("prices and deposit set in the dashboard are used", () => {
-  const { booking } = validate(base, TODAY, { depositPercent: 30, rooms: { "deluxe-plus": 28000 } });
+  const { booking } = validate(base, TODAY, { rates: { depositPercent: 30, rooms: { "deluxe-plus": 28000 } } });
   assertEquals(booking?.total_pkr, 28000 * 2);
   assertEquals(booking?.deposit_pkr, Math.round(28000 * 2 * 0.3));
 });
 
 Deno.test("bad dashboard values fall back to defaults", () => {
-  const { booking } = validate(base, TODAY, { depositPercent: "lots", rooms: { "deluxe-plus": -5 } });
+  const { booking } = validate(base, TODAY, { rates: { depositPercent: "lots", rooms: { "deluxe-plus": -5 } } });
   assertEquals(booking?.total_pkr, 26000 * 2);
   assertEquals(booking?.deposit_pkr, 26000);
 });
@@ -64,4 +64,35 @@ Deno.test("bad dashboard values fall back to defaults", () => {
 Deno.test("long text is trimmed, not rejected", () => {
   const { booking } = validate({ ...base, request: "x".repeat(5000) }, TODAY);
   assertEquals(booking?.special_request?.length, 1000);
+});
+
+Deno.test("seasonal offer applies only to the nights it covers", () => {
+  // stay: Dec 1 + Dec 2; offer covers Dec 2 only, -25%
+  const seasons = [{ name: "Winter", start: "2026-12-02", end: "2027-02-28", percent: -25, rooms: [] }];
+  const { booking } = validate(base, TODAY, { seasons });
+  assertEquals(booking?.total_pkr, 26000 + 19500);
+});
+
+Deno.test("offer limited to other room types doesn't apply", () => {
+  const seasons = [{ name: "Suite deal", start: "2026-12-01", end: "2026-12-31", percent: -50, rooms: ["royal-suite"] }];
+  assertEquals(validate(base, TODAY, { seasons }).booking?.total_pkr, 26000 * 2);
+});
+
+Deno.test("room types from the dashboard: inactive rejected, out-of-service reduces rooms, new type bookable", () => {
+  const rooms = [
+    { id: "deluxe-plus", name: "Deluxe Plus", guests: 2, rooms: ["401", "402"], outOfService: ["402"], active: true },
+    { id: "deluxe-mountain-view", name: "Deluxe Mountain View", guests: 2, rooms: ["501"], active: false },
+    { id: "garden-cottage", name: "Garden Cottage", guests: 3, rooms: ["G1"], active: true },
+  ];
+  const rates = { rooms: { "garden-cottage": 35000 } };
+  assertEquals(validate({ ...base, rooms: 2, adults: 4 }, TODAY, { rooms, rates }).error, "Invalid number of rooms.");
+  assertEquals(validate({ ...base, roomId: "deluxe-mountain-view" }, TODAY, { rooms, rates }).error, "Unknown room.");
+  const { booking } = validate({ ...base, roomId: "garden-cottage", adults: 3 }, TODAY, { rooms, rates });
+  assertEquals(booking?.room_name, "Garden Cottage");
+  assertEquals(booking?.total_pkr, 35000 * 2);
+});
+
+Deno.test("new room type without a price can't be booked", () => {
+  const rooms = [{ id: "new-type", name: "New", guests: 2, rooms: ["N1"], active: true }];
+  assertEquals(validate({ ...base, roomId: "new-type" }, TODAY, { rooms }).error, "Unknown room.");
 });

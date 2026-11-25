@@ -9,7 +9,7 @@ const FILTERS = [
   { id: "upcoming", label: "Upcoming", test: (b, t) => ["confirmed", "deposit_paid"].includes(b.status) && b.check_out > t },
   { id: "inhouse", label: "In hotel", test: (b) => b.status === "checked_in" },
   { id: "past", label: "Past", test: (b, t) => b.status === "checked_out" || (HOLDING.has(b.status) && b.check_out <= t) },
-  { id: "cancelled", label: "Cancelled", test: (b) => ["cancelled", "declined"].includes(b.status) },
+  { id: "cancelled", label: "Cancelled / rejected", test: (b) => ["cancelled", "declined"].includes(b.status) },
 ];
 
 const SORTS = {
@@ -17,7 +17,15 @@ const SORTS = {
   arrival: { label: "Arrival date", fn: (a, b) => a.check_in.localeCompare(b.check_in) },
 };
 
-export default function Bookings({ bookings, onOpen, go, initialFilter = "all" }) {
+export default function Bookings({ bookings, onOpen, go, initialFilter = "all", onQuick }) {
+  const [busy, setBusy] = useState(null);
+  const quick = async (e, b, status) => {
+    e.stopPropagation();
+    if (status === "declined" && !window.confirm(`Reject the request from ${b.guest_name}?`)) return;
+    setBusy(b.id);
+    await onQuick(b.id, { status });
+    setBusy(null);
+  };
   const [filter, setFilter] = useState(FILTERS.some((f) => f.id === initialFilter) ? initialFilter : "all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState(initialFilter === "upcoming" ? "arrival" : "received");
@@ -96,6 +104,7 @@ export default function Bookings({ bookings, onOpen, go, initialFilter = "all" }
                 <th>Status</th>
                 <th className="num">Total</th>
                 <th className="num">Due</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -116,6 +125,14 @@ export default function Bookings({ bookings, onOpen, go, initialFilter = "all" }
                   <td data-label="Status"><StatusBadge status={b.status} /></td>
                   <td data-label="Total" className="num">{pkr(b.total_pkr)}</td>
                   <td data-label="Due" className="num">{balanceDue(b) ? pkr(balanceDue(b)) : "—"}</td>
+                  <td className="adm-row-actions">
+                    {b.status === "new" && (
+                      <>
+                        <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" disabled={busy === b.id} onClick={(e) => quick(e, b, "confirmed")}>Accept</button>
+                        <button type="button" className="adm-btn adm-btn-sm" disabled={busy === b.id} onClick={(e) => quick(e, b, "declined")}>Reject</button>
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

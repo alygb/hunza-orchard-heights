@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { AMENITIES, CATEGORIES, PRICE_INCLUDES, findCategory, formatPKR, formatUSD, roomPhotos } from "../data";
-import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { AMENITIES, CATEGORIES, PRICE_INCLUDES, findCategory, priceToday, roomPhotos } from "../data";
+import { FromPrice, Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { useReveal } from "../hooks";
 import NotFound from "./NotFound";
 
@@ -90,12 +90,7 @@ export default function CategoryPage({ categoryId }) {
 
         <aside className="room-aside">
           <div className="book-card">
-            <div className="price price-lg">
-              <small>From</small>
-              <strong>{formatPKR(room.price)}</strong>
-              <small>/ night</small>
-            </div>
-            <p className="price-usd">{formatUSD(room.price)} per night · {PRICE_INCLUDES}</p>
+            <FromPrice room={room} large note={PRICE_INCLUDES} />
             <p className="book-card-note">Choose your dates to request this room.</p>
             <StaySearch categoryId={room.id} variant="card" />
             <ul className="book-card-perks">
@@ -121,7 +116,7 @@ export default function CategoryPage({ categoryId }) {
       </section>
 
       <SiteFooter />
-      <MobileBookBar href={`/booking/${room.id}`} price={room.price} label="Book" />
+      <MobileBookBar href={`/booking/${room.id}`} price={priceToday(room).price} label="Book" />
 
       {photo !== null && (
         <Lightbox images={photos} index={photo} onChange={setPhoto} onClose={() => setPhoto(null)} />

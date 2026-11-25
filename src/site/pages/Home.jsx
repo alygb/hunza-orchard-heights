@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, PACKAGES, POLICIES, RATING, REVIEWS, SEASONS, SERVICES, VIEWS,
-  directionsUrl, formatPKR, mapEmbedUrl, roomsWithView, whatsappLink,
+  directionsUrl, formatPKR, mapEmbedUrl, priceToday, roomsWithView, whatsappLink,
 } from "../data";
 import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { scrollBehavior, useReveal, useHashScroll } from "../hooks";
@@ -150,7 +150,7 @@ export default function Home() {
                     <div>
                       <strong>{r.name}</strong>
                       <span>{r.views.join(" · ")}</span>
-                      <span className="floor-room-price">From {formatPKR(r.price)} / night</span>
+                      <span className="floor-room-price">From {formatPKR(priceToday(r).price)} / night</span>
                     </div>
                     <Icon name="arrow" />
                   </a>

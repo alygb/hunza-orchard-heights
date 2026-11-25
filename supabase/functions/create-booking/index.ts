@@ -115,10 +115,11 @@ const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
 
   const db = ctx.supabaseAdmin;
 
-  // Current prices from /admin → Website (falls back to rates.json if not set)
-  const { data: ratesRow } = await db.from("site_content").select("value").eq("key", "rates").maybeSingle();
+  // Current room types, prices and seasonal offers from /admin (falls back to rates.json)
+  const { data: rows } = await db.from("site_content").select("key,value").in("key", ["rates", "rooms", "seasons"]);
+  const content = Object.fromEntries((rows ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
 
-  const { booking, error } = validate(input, undefined, ratesRow?.value);
+  const { booking, error } = validate(input, undefined, content);
   if (!booking) return json({ error }, 400);
 
   // Simple flood protection: at most 3 requests per phone number in 10 minutes.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIES, HOTEL, LOWEST_PRICE, addDays, formatPKR, formatUSD, todayISO } from "./data";
+import { CATEGORIES, HOTEL, LOWEST_PRICE, addDays, formatPKR, formatUSD, priceToday, todayISO } from "./data";
 import { IMAGE_VARIANTS } from "./images";
 import { scrollBehavior } from "./hooks";
 
@@ -278,7 +278,8 @@ export function SiteFooter() {
   );
 }
 
-export function MobileBookBar({ href = "/booking", price = LOWEST_PRICE, label = "Book", text }) {
+export function MobileBookBar({ href = "/booking", price, label = "Book", text }) {
+  price = price ?? Math.min(LOWEST_PRICE, ...CATEGORIES.map((c) => priceToday(c).price));
   return (
     <div className="mobile-bar">
       {text ? (
@@ -386,7 +387,24 @@ export function PageHeader({ eyebrow, title, children, image }) {
   );
 }
 
-export function RoomCard({ room, nights, onSelect, selected }) {
+/* "From PKR 22,500 / night" — with the normal price struck through while an offer is on */
+export function FromPrice({ room, large, note }) {
+  const { price, base, offer } = priceToday(room);
+  const ends = offer && new Date(`${offer.end}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return (
+    <div className={`price ${large ? "price-lg" : ""}`}>
+      <small>From</small>
+      {offer && <s className="price-was">{formatPKR(base)}</s>}
+      <strong>{formatPKR(price)}</strong>
+      <small>/ night</small>
+      {offer && <span className="offer-tag">{offer.name} · {Math.abs(offer.percent)}% off until {ends}</span>}
+      <small className="price-usd">{formatUSD(price)}{note ? ` · ${note}` : ""}</small>
+    </div>
+  );
+}
+
+/* `stay` = total for the chosen dates (shown instead of the nightly price) */
+export function RoomCard({ room, nights, stay, onSelect, selected }) {
   return (
     <article className={`room-card reveal ${selected ? "is-selected" : ""}`}>
       <a href={`/category/${room.id}`} className="room-card-media">
@@ -400,12 +418,15 @@ export function RoomCard({ room, nights, onSelect, selected }) {
           <li><Icon name="eye" size={15} /> {room.views[0]}{room.views.length > 1 ? ` +${room.views.length - 1}` : ""}</li>
         </ul>
         <div className="room-card-foot">
-          <div className="price">
-            <small>{nights ? `${nights} night${nights > 1 ? "s" : ""}` : "From"}</small>
-            <strong>{formatPKR(nights ? room.price * nights : room.price)}</strong>
-            {!nights && <small>/ night</small>}
-            <small className="price-usd">{formatUSD(nights ? room.price * nights : room.price)}</small>
-          </div>
+          {nights && stay ? (
+            <div className="price">
+              <small>{nights} night{nights > 1 ? "s" : ""}</small>
+              <strong>{formatPKR(stay)}</strong>
+              <small className="price-usd">{formatUSD(stay)}</small>
+            </div>
+          ) : (
+            <FromPrice room={room} />
+          )}
           {onSelect ? (
             <button type="button" className={`btn ${selected ? "btn-primary" : "btn-outline"}`} onClick={() => onSelect(room.id)}>
               {selected ? <><Icon name="check" /> Selected</> : "Select"}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../site/ui";
-import { CATEGORIES, ROADS, applyContent, currentContent, formatUSD } from "../site/data";
-import { dateTime, pkr, supabase, todayPK, waNumber } from "./lib";
+import { CATEGORIES, ROADS, applyContent, currentContent } from "../site/data";
+import { dateTime, supabase, todayPK, waNumber } from "./lib";
 import { rowsToContent } from "../site/content";
 
 /* =====================================================
@@ -10,7 +10,6 @@ import { rowsToContent } from "../site/content";
 
 const TABS = [
   { id: "contact", label: "Contact" },
-  { id: "rates", label: "Prices" },
   { id: "roads", label: "Road status" },
   { id: "services", label: "Services & packages" },
   { id: "reviews", label: "Reviews" },
@@ -191,7 +190,7 @@ export default function Website() {
     <div className="adm-page">
       <header className="adm-page-head">
         <h1>Website</h1>
-        <p className="adm-muted">Changes go live for visitors as soon as you save. Search engines pick them up at the next website update.</p>
+        <p className="adm-muted">Changes go live for visitors as soon as you save. Room types and photos are under <strong>Rooms</strong>; prices and offers under <strong>Pricing</strong>.</p>
       </header>
 
       <div className="adm-tabs" role="tablist" aria-label="Website sections">
@@ -226,44 +225,6 @@ export default function Website() {
             )}
           </div>
           <SaveBar onSave={() => save(["contact"])} saving={saving} status={status.contact} meta={meta.contact} />
-        </section>
-      )}
-
-      {/* ---------------- PRICES ---------------- */}
-      {tab === "rates" && (
-        <section className="adm-card adm-form">
-          <div className="adm-section">
-            <h3>Room prices (PKR per room, per night)</h3>
-            <p className="adm-muted adm-help">Breakfast and taxes included. New prices apply to new bookings straight away; existing bookings keep their price.</p>
-            <div className="adm-price-rows">
-              {CATEGORIES.map((c) => (
-                <label key={c.id} className="adm-price-row">
-                  <span>{c.name}<small>{c.rooms.length} rooms · up to {c.guests} guests</small></span>
-                  <input
-                    type="number"
-                    min={1}
-                    step={500}
-                    value={d.rates.rooms[c.id]}
-                    onChange={(e) => set("rates", { ...d.rates, rooms: { ...d.rates.rooms, [c.id]: e.target.value } })}
-                  />
-                  <small>{Number(d.rates.rooms[c.id]) > 0 ? formatUSD(Number(d.rates.rooms[c.id])) : ""}</small>
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="adm-section">
-            <h3>Deposit</h3>
-            <div className="adm-grid">
-              <label>Deposit to confirm a booking (%)
-                <input type="number" min={0} max={100} value={d.rates.depositPercent} onChange={(e) => set("rates", { ...d.rates, depositPercent: e.target.value })} />
-              </label>
-              <p className="adm-muted adm-help">
-                Example: 2 nights in {CATEGORIES[0].name} = {pkr(Number(d.rates.rooms[CATEGORIES[0].id]) * 2 || 0)} → deposit{" "}
-                {pkr(Math.round((Number(d.rates.rooms[CATEGORIES[0].id]) * 2 * Number(d.rates.depositPercent)) / 100) || 0)}
-              </p>
-            </div>
-          </div>
-          <SaveBar onSave={() => save(["rates"])} saving={saving} status={status.rates} meta={meta.rates} />
         </section>
       )}
 

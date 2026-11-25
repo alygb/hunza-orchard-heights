@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { HOLDING, OCCUPYING, TOTAL_ROOMS, addDays, balanceDue, coversNight, pkr, todayPK } from "./lib";
+import { HOLDING, OCCUPYING, activeTypes, addDays, sellableRoomCount, balanceDue, coversNight, pkr, todayPK } from "./lib";
 import { BookingLine, Empty, Stat } from "./ui";
 
 export default function Overview({ bookings, onOpen, go }) {
@@ -23,25 +23,43 @@ export default function Overview({ bookings, onOpen, go }) {
         .filter((b) => b.check_out > today && (b.room_numbers?.length ?? 0) < b.rooms)
         .sort((a, b) => a.check_in.localeCompare(b.check_in)),
       revenue30: active.filter((b) => b.check_in >= today && b.check_in < in30).reduce((n, b) => n + b.total_pkr, 0),
+      // revenue for the nights stayed this month (same rule as Reports)
+      revenueMonth: [...active, ...bookings.filter((b) => b.status === "checked_out")].reduce((sum, b) => {
+        const perNight = b.total_pkr / Math.max(1, b.nights);
+        let n = 0;
+        for (let x = b.check_in; x < b.check_out; x = addDays(x, 1)) if (x.slice(0, 7) === today.slice(0, 7)) n++;
+        return sum + perNight * n;
+      }, 0),
+      bookingsTotal: bookings.filter((b) => !["cancelled", "declined"].includes(b.status)).length,
+      bookingsMonth: bookings.filter((b) => b.created_at.slice(0, 7) === today.slice(0, 7)).length,
       balanceInHouse: bookings.filter((b) => b.status === "checked_in").reduce((n, b) => n + balanceDue(b), 0),
     };
   }, [bookings, today]);
 
-  const occupancy = Math.round((d.roomsTonight / TOTAL_ROOMS) * 100);
+  const totalRooms = sellableRoomCount();
+  const oosCount = activeTypes().reduce((n, c) => n + c.outOfService.length, 0);
+  const occupancy = totalRooms ? Math.round((d.roomsTonight / totalRooms) * 100) : 0;
 
   return (
     <div className="adm-page">
       <header className="adm-page-head">
-        <h1>Today</h1>
+        <h1>Overview</h1>
         <p className="adm-muted">
           {new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
         </p>
       </header>
 
       <div className="adm-stats">
+        <Stat label="Total rooms" value={totalRooms} hint={oosCount ? `${oosCount} out of service` : "All in service"} onClick={() => go("/admin/rooms")} />
+        <Stat label="Available tonight" value={Math.max(0, totalRooms - d.roomsTonight)} hint={`${d.roomsTonight} occupied`} onClick={() => go("/admin/calendar")} />
+        <Stat label="Total bookings" value={d.bookingsTotal} hint={`${d.bookingsMonth} received this month`} onClick={() => go("/admin/bookings")} />
+        <Stat label="Revenue this month" value={pkr(Math.round(d.revenueMonth))} hint="Nights stayed this month" onClick={() => go("/admin/reports")} />
+      </div>
+
+      <div className="adm-stats">
         <Stat label="New requests" value={d.newRequests.length} tone={d.newRequests.length ? "amber" : undefined} hint="Waiting for a reply" onClick={() => go("/admin/bookings?f=new")} />
         <Stat label="Arriving today" value={d.arrivals.length} hint={`${d.departures.length} leaving today`} />
-        <Stat label="Occupied tonight" value={`${d.roomsTonight} / ${TOTAL_ROOMS}`} hint={`${occupancy}% occupancy`} onClick={() => go("/admin/calendar")} />
+        <Stat label="Occupancy tonight" value={`${occupancy}%`} hint={`${d.roomsTonight} of ${totalRooms} rooms`} onClick={() => go("/admin/calendar")} />
         <Stat label="Deposits pending" value={d.depositsDue.length} tone={d.depositsDue.length ? "amber" : undefined} hint="Confirmed, not yet paid" />
         <Stat label="Next 30 days" value={pkr(d.revenue30)} hint="Confirmed bookings arriving" />
         <Stat label="To collect in-house" value={pkr(d.balanceInHouse)} hint="Balance from checked-in guests" />

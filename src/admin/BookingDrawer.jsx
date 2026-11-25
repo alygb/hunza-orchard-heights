@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../site/ui";
-import { CATEGORIES } from "../site/data";
 import {
-  ALL_ROOMS, SOURCES, STATUS, STATUS_KEYS,
+  SOURCES, STATUS, STATUS_KEYS, activeTypes, allRooms,
   balanceDue, categoryName, dateTime, depositFor, depositPercent, guestMessages, guestWhatsApp,
   nightsBetween, pkr, priceFor, roomConflicts, shortDate,
 } from "./lib";
@@ -18,7 +17,7 @@ const FIELDS = [
 function nextStep(b) {
   switch (b.status) {
     case "new":
-      return { label: "Mark confirmed", patch: { status: "confirmed" } };
+      return { label: "Accept booking", patch: { status: "confirmed" } };
     case "confirmed":
       return {
         label: "Deposit received",
@@ -54,12 +53,12 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
   const step = nextStep(booking);
   const changed = FIELDS.some((k) => JSON.stringify(form[k] ?? null) !== JSON.stringify(booking[k] ?? null));
 
-  const roomsToShow = showAllRooms ? ALL_ROOMS : ALL_ROOMS.filter((r) => r.categoryId === form.room_id);
+  const roomsToShow = showAllRooms ? allRooms() : allRooms().filter((r) => r.categoryId === form.room_id);
   const toggleRoom = (n) =>
     set("room_numbers", form.room_numbers.includes(n) ? form.room_numbers.filter((x) => x !== n) : [...form.room_numbers, n].sort());
 
   const recalc = () => {
-    const total = priceFor(form.room_id, nights, form.rooms);
+    const total = priceFor(form.room_id, form.check_in, form.check_out, form.rooms);
     setForm((f) => ({ ...f, total_pkr: total, deposit_pkr: depositFor(total) }));
   };
 
@@ -121,7 +120,7 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
               disabled={saving}
               onClick={() => save({ status: booking.status === "new" ? "declined" : "cancelled" })}
             >
-              {booking.status === "new" ? "Decline" : "Cancel booking"}
+              {booking.status === "new" ? "Reject" : "Cancel booking"}
             </button>
           )}
         </div>
@@ -155,7 +154,8 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
           <div className="adm-grid">
             <label>Room type
               <select value={form.room_id} onChange={(e) => set("room_id", e.target.value)}>
-                {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {activeTypes().map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {!activeTypes().some((c) => c.id === form.room_id) && <option value={form.room_id}>{categoryName(form.room_id)} (hidden)</option>}
               </select>
             </label>
             <label>Rooms
@@ -193,9 +193,9 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
                 <button
                   type="button"
                   key={r.number}
-                  className={`adm-chip ${on ? "is-on" : ""} ${clash ? "is-clash" : ""}`}
+                  className={`adm-chip ${on ? "is-on" : ""} ${clash ? "is-clash" : ""} ${r.outOfService ? "is-oos" : ""}`}
                   aria-pressed={on}
-                  title={r.categoryName}
+                  title={r.outOfService ? `${r.categoryName} — out of service` : r.categoryName}
                   onClick={() => toggleRoom(r.number)}
                 >
                   {r.number}

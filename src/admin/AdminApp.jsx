@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./admin.css";
-import { HOTEL } from "../site/data";
+import { HOTEL, applyContent } from "../site/data";
+import { rowsToContent } from "../site/content";
 import { Icon } from "../site/ui";
 import { supabase } from "./lib";
 import Overview from "./Overview";
@@ -8,6 +9,10 @@ import Bookings from "./Bookings";
 import Calendar from "./Calendar";
 import NewBooking from "./NewBooking";
 import Website from "./Website";
+import Rooms from "./Rooms";
+import Pricing from "./Pricing";
+import Customers from "./Customers";
+import Reports from "./Reports";
 import BookingDrawer from "./BookingDrawer";
 
 /* =====================================================
@@ -15,10 +20,14 @@ import BookingDrawer from "./BookingDrawer";
 ===================================================== */
 
 const NAV = [
-  { path: "/admin", label: "Today", icon: "sun" },
+  { path: "/admin", label: "Overview", icon: "sun" },
   { path: "/admin/bookings", label: "Bookings", icon: "layers" },
   { path: "/admin/calendar", label: "Calendar", icon: "calendar" },
   { path: "/admin/new", label: "Add booking", icon: "plus" },
+  { path: "/admin/customers", label: "Customers", icon: "users" },
+  { path: "/admin/rooms", label: "Rooms", icon: "door" },
+  { path: "/admin/pricing", label: "Pricing", icon: "gift" },
+  { path: "/admin/reports", label: "Reports", icon: "mountain" },
   { path: "/admin/website", label: "Website", icon: "eye" },
 ];
 
@@ -142,8 +151,9 @@ export default function AdminApp() {
     if (!isStaff) return;
     let alive = true;
     const load = () =>
-      fetchBookings().then(({ data, error }) => {
+      Promise.all([fetchBookings(), supabase.from("site_content").select("key,value")]).then(([{ data, error }, content]) => {
         if (!alive) return;
+        if (content.data) applyContent(rowsToContent(content.data)); // latest rooms, prices, offers
         if (error) setLoadError(error.message);
         else { setBookings(data); setLoadError(""); }
         setLoaded(true);
@@ -234,7 +244,11 @@ export default function AdminApp() {
   const open = bookings.find((b) => b.id === openId);
   const filter = new URLSearchParams(window.location.search).get("f") || undefined;
   let page;
-  if (path === "/admin/bookings") page = <Bookings bookings={bookings} onOpen={setOpenId} go={go} initialFilter={filter} />;
+  if (path === "/admin/bookings") page = <Bookings bookings={bookings} onOpen={setOpenId} go={go} initialFilter={filter} onQuick={saveBooking} />;
+  else if (path === "/admin/customers") page = <Customers bookings={bookings} onOpen={setOpenId} />;
+  else if (path === "/admin/rooms") page = <Rooms bookings={bookings} />;
+  else if (path === "/admin/pricing") page = <Pricing />;
+  else if (path === "/admin/reports") page = <Reports bookings={bookings} />;
   else if (path === "/admin/calendar") page = <Calendar bookings={bookings} onOpen={setOpenId} />;
   else if (path === "/admin/new") page = <NewBooking bookings={bookings} onCreate={createBooking} go={go} />;
   else if (path === "/admin/website") page = <Website />;

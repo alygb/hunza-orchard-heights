@@ -1,0 +1,367 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, POLICIES, SEASONS, VIEWS,
+  directionsUrl, formatPKR, mapEmbedUrl, roomsWithView, whatsappLink,
+} from "../data";
+import { Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
+import { useReveal, useHashScroll } from "../hooks";
+
+function useHunzaTime() {
+  const fmt = () =>
+    new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
+  const [time, setTime] = useState(fmt);
+  useEffect(() => {
+    const t = setInterval(() => setTime(fmt()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  return time;
+}
+
+export default function Home() {
+  useReveal();
+  useHashScroll();
+  const time = useHunzaTime();
+
+  const [view, setView] = useState(0);
+  const [season, setSeason] = useState(() => {
+    const m = new Date().getMonth();
+    return m >= 2 && m <= 4 ? 0 : m >= 5 && m <= 7 ? 1 : m >= 8 && m <= 10 ? 2 : 3;
+  });
+  const [photo, setPhoto] = useState(null);
+  const rail = useRef(null);
+
+  const activeView = VIEWS[view];
+  const viewRooms = roomsWithView(activeView);
+  const activeSeason = SEASONS[season];
+
+  const scrollRail = (dir) => {
+    const el = rail.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  };
+
+  return (
+    <div className="site">
+      <SiteNav overlay />
+
+      {/* ============ HERO ============ */}
+      <section className="hero">
+        <img className="hero-img" src="/images/hero.jfif" alt="Hunza Orchard Heights with the Karakoram mountains" fetchPriority="high" />
+        <div className="hero-shade" />
+
+        <div className="hero-content">
+          <p className="eyebrow eyebrow-light">
+            <Icon name="pin" size={15} /> Hunza · Gilgit-Baltistan · Pakistan
+          </p>
+          <h1>
+            Rooted in the orchard.
+            <br />
+            <em>Facing the peaks.</em>
+          </h1>
+          <p className="hero-lead">
+            A peaceful mountain retreat among the apricot trees of Hunza, with views
+            of Rakaposhi, Golden Peak and the valley from your window.
+          </p>
+        </div>
+
+        <aside className="hero-meta" aria-label="Hotel at a glance">
+          <div><small>Local time</small><strong>{time}</strong></div>
+          <div><small>Season now</small><strong>{SEASONS[season].name}</strong></div>
+          <div><small>Views of</small><strong>Rakaposhi</strong></div>
+        </aside>
+      </section>
+
+      {/* ============ SEARCH ============ */}
+      <div className="search-dock" id="booking">
+        <StaySearch />
+      </div>
+
+      {/* ============ STORY ============ */}
+      <section className="section story" id="story">
+        <p className="eyebrow reveal">Welcome</p>
+        <p className="story-statement reveal">
+          We built Hunza Orchard Heights for travellers who want to slow down —
+          to wake up to <em>Rakaposhi</em>, eat what the valley grows, and spend
+          evenings watching the light leave <em>Golden Peak</em>.
+        </p>
+        <div className="story-pillars">
+          {[
+            { icon: "mountain", title: "Views first", text: "Every room is placed and named for what you see from its window." },
+            { icon: "leaf", title: "Orchard calm", text: "A quiet garden setting, away from the noise of everyday life." },
+            { icon: "dish", title: "Valley table", text: "Traditional Hunza dishes alongside familiar favourites." },
+          ].map((p) => (
+            <div className="pillar reveal" key={p.title}>
+              <span className="pillar-icon"><Icon name={p.icon} size={24} stroke={1.3} /></span>
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ CHOOSE YOUR VIEW ============ */}
+      <section className="floors" id="views">
+        <div className="floors-inner">
+          <div className="floors-intro reveal">
+            <p className="eyebrow eyebrow-light">From your window</p>
+            <h2>Choose your <em>view.</em></h2>
+            <p>
+              Every room at Orchard Heights is named for what you see from it.
+              Pick a view to find the rooms that face it.
+            </p>
+          </div>
+
+          <div className="floors-body">
+            <div className="building" role="tablist" aria-label="Views">
+              {VIEWS.map((v, i) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === i}
+                  className={`building-floor ${view === i ? "is-active" : ""}`}
+                  onClick={() => setView(i)}
+                >
+                  <span className="building-level">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="building-name">{v.title}</span>
+                  <span className="building-windows" aria-hidden="true">
+                    {Array.from({ length: 6 }).map((_, w) => <i key={w} />)}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="floor-panel" role="tabpanel" key={view}>
+              <p className="floor-panel-level">
+                {viewRooms.length} {viewRooms.length === 1 ? "room type" : "room types"} with this view
+              </p>
+              <h3>{activeView.title}</h3>
+              <p className="floor-panel-note">{activeView.note}</p>
+              <div className="floor-panel-rooms">
+                {viewRooms.map((r) => (
+                  <a key={r.id} href={`/category/${r.id}`} className="floor-room">
+                    <img src={r.image} alt="" loading="lazy" />
+                    <div>
+                      <strong>{r.name}</strong>
+                      <span>{r.views.join(" · ")}</span>
+                      <span className="floor-room-price">From {formatPKR(r.price)} / night</span>
+                    </div>
+                    <Icon name="arrow" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ ROOMS RAIL ============ */}
+      <section className="section rooms-rail" id="rooms">
+        <div className="section-head reveal">
+          <div>
+            <p className="eyebrow">Rooms & Suites</p>
+            <h2>Rest beneath <em>the peaks.</em></h2>
+          </div>
+          <div className="section-head-side">
+            <div className="rail-controls">
+              <button type="button" aria-label="Previous rooms" onClick={() => scrollRail(-1)}><Icon name="back" /></button>
+              <button type="button" aria-label="Next rooms" onClick={() => scrollRail(1)}><Icon name="arrow" /></button>
+            </div>
+            <a href="/rooms" className="link">All rooms <Icon name="arrow" size={16} /></a>
+          </div>
+        </div>
+        <div className="rail" ref={rail}>
+          {CATEGORIES.map((room) => <RoomCard key={room.id} room={room} />)}
+        </div>
+      </section>
+
+      {/* ============ DINING ============ */}
+      <section className="dining" id="dining">
+        <div className="dining-media reveal">
+          <img src="/images/front.jfif" alt="Hunza Orchard Heights" loading="lazy" />
+        </div>
+        <div className="dining-text reveal">
+          <p className="eyebrow">Dining</p>
+          <h2>Taste the <em>valley.</em></h2>
+          <p className="lead">
+            Meals at Orchard Heights are slow, generous and seasonal — with a view of
+            the mountains from the table.
+          </p>
+          <dl className="dining-list">
+            <div><dt>Local flavours</dt><dd>The taste and warmth of traditional Hunza cuisine.</dd></div>
+            <div><dt>Breakfast</dt><dd>Start the day with a mountain view before heading out.</dd></div>
+            <div><dt>Room service</dt><dd>Dine privately in your room whenever you prefer.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      {/* ============ SEASONS ============ */}
+      <section className="section seasons" id="seasons">
+        <div className="section-head reveal">
+          <div>
+            <p className="eyebrow">Seasons of Hunza</p>
+            <h2>When to <em>come.</em></h2>
+          </div>
+          <p className="muted section-head-side">
+            Hunza changes completely through the year. Each season has its own reason to visit.
+          </p>
+        </div>
+
+        <div className="season-tabs" role="tablist" aria-label="Seasons">
+          {SEASONS.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={season === i}
+              className={season === i ? "is-active" : ""}
+              onClick={() => setSeason(i)}
+            >
+              <span>{s.name}</span>
+              <small>{s.months}</small>
+            </button>
+          ))}
+        </div>
+
+        <div className="season-card" key={activeSeason.id} role="tabpanel">
+          <img src={activeSeason.image} alt={`Hunza in ${activeSeason.name.toLowerCase()}`} loading="lazy" />
+          <div className="season-card-text">
+            <p className="eyebrow eyebrow-light">{activeSeason.months}</p>
+            <h3>{activeSeason.title}</h3>
+            <p>{activeSeason.text}</p>
+            <a href="/booking" className="btn btn-light">Plan a {activeSeason.name.toLowerCase()} stay <Icon name="arrow" /></a>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ EXPLORE ============ */}
+      <section className="explore" id="explore">
+        <img src="/images/mamtu.jpg" alt="" aria-hidden="true" className="explore-bg" loading="lazy" />
+        <div className="explore-inner">
+          <div className="explore-head reveal">
+            <p className="eyebrow eyebrow-light">Explore Hunza</p>
+            <h2>Beyond <em>your window.</em></h2>
+            <p>Use the hotel as your base to discover the forts, lakes and peaks of one of the most beautiful valleys in the world.</p>
+          </div>
+          <ol className="explore-list">
+            {EXPLORE.map((p, i) => (
+              <li key={p.name} className="reveal">
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                <h3>{p.name}</h3>
+                <p>{p.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ============ LOCATION ============ */}
+      <section className="section location" id="location">
+        <div className="section-head reveal">
+          <div>
+            <p className="eyebrow">Getting here</p>
+            <h2>Find <em>your way.</em></h2>
+          </div>
+          <p className="muted section-head-side">
+            {LOCATION.area}. Travel times are approximate and depend on road and weather conditions.
+          </p>
+        </div>
+
+        <div className="location-grid">
+          <div className="location-map reveal">
+            <iframe
+              title={`Map showing ${HOTEL.name}`}
+              src={mapEmbedUrl()}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+
+          <div className="location-info reveal">
+            <ol className="route-list">
+              {LOCATION.routes.map((r) => (
+                <li key={r.from}>
+                  <span className="route-icon"><Icon name={r.icon} size={20} /></span>
+                  <div>
+                    <h3>{r.from}</h3>
+                    <small>{r.time}</small>
+                    <p>{r.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {LOCATION.pickup && <p className="location-pickup">{LOCATION.pickup}</p>}
+            <div className="btn-group">
+              <a href={directionsUrl()} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                Get directions <Icon name="arrow" />
+              </a>
+              <a
+                href={whatsappLink(`Hello ${HOTEL.name}, I'd like help with directions to the hotel.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline"
+              >
+                Ask us on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ GALLERY ============ */}
+      <section className="section gallery" id="gallery">
+        <div className="section-head reveal">
+          <div>
+            <p className="eyebrow">Gallery</p>
+            <h2>Moments from <em>{HOTEL.short}.</em></h2>
+          </div>
+          <p className="muted section-head-side">Tap any photo to see it full size.</p>
+        </div>
+        <div className="gallery-grid">
+          {GALLERY.map((g, i) => (
+            <button
+              type="button"
+              key={g.src}
+              className={`gallery-item reveal ${g.size ? `is-${g.size}` : ""}`}
+              onClick={() => setPhoto(i)}
+              aria-label={`Enlarge: ${g.alt}`}
+            >
+              <img src={g.src} alt={g.alt} loading="lazy" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ POLICIES ============ */}
+      <section className="section policies" id="policies">
+        <div className="section-head reveal">
+          <div>
+            <p className="eyebrow">Good to know</p>
+            <h2>Hotel <em>policies.</em></h2>
+          </div>
+          <p className="muted section-head-side">
+            Questions about anything here? Message us on WhatsApp before you book.
+          </p>
+        </div>
+        <div className="policy-grid">
+          {POLICIES.map((p) => (
+            <article key={p.title} className="policy-card reveal">
+              <span className="policy-icon"><Icon name={p.icon} size={22} /></span>
+              <h3>{p.title}</h3>
+              <ul>
+                {p.items.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <SiteFooter />
+      <MobileBookBar text="Plan your stay" />
+
+      {photo !== null && (
+        <Lightbox images={GALLERY} index={photo} onChange={setPhoto} onClose={() => setPhoto(null)} />
+      )}
+    </div>
+  );
+}

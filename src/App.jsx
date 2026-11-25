@@ -1,0 +1,38 @@
+import { useEffect } from "react";
+import "./site/site.css";
+import Home from "./site/pages/Home";
+import RoomsPage from "./site/pages/RoomsPage";
+import CategoryPage from "./site/pages/CategoryPage";
+import BookingPage from "./site/pages/BookingPage";
+import { CATEGORIES } from "./site/data";
+import NotFound from "./site/pages/NotFound";
+import { applyMeta } from "./site/seo";
+
+/* Simple path-based router:
+   /                    → Home
+   /rooms               → all room categories
+   /category/:id        → one room category
+   /rooms/:id           → old room-number links open that room type
+   /booking             → booking flow
+   /booking/:id         → booking flow with a room pre-selected
+*/
+/* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
+function App({ url }) {
+  const path = (url ?? window.location.pathname).replace(/\/+$/, "") || "/";
+  const [, section, id] = path.split("/");
+
+  useEffect(() => applyMeta(path), [path]);
+
+  if (path === "/") return <Home />;
+  if (section === "rooms" && !id) return <RoomsPage />;
+  if (section === "rooms") {
+    const match = CATEGORIES.find((c) => c.rooms.includes(id));
+    return match ? <CategoryPage categoryId={match.id} /> : <NotFound />;
+  }
+  if (section === "category" && id) return <CategoryPage categoryId={id} />;
+  if (section === "booking") return <BookingPage categoryId={id} />;
+
+  return <NotFound />;
+}
+
+export default App;

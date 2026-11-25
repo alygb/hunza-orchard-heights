@@ -1,0 +1,1291 @@
+/* =========================================================
+   BOOKING PAGE — GLOBAL
+========================================================= */
+
+.booking-page {
+  min-height: 100vh;
+  background: #f5f2ea;
+  color: #19352d;
+  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+}
+
+.booking-page *,
+.booking-page *::before,
+.booking-page *::after {
+  box-sizing: border-box;
+}
+
+.booking-page img {
+  max-width: 100%;
+}
+
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+.booking-nav {
+  width: 100%;
+  padding: 22px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: #f5f2ea;
+  border-bottom: 1px solid rgba(25, 53, 45, 0.12);
+}
+
+.booking-logo {
+  text-decoration: none;
+  color: #19352d;
+
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+}
+
+.booking-back {
+  text-decoration: none;
+  color: #19352d;
+
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+
+  transition: opacity 0.3s ease;
+}
+
+.booking-back:hover {
+  opacity: 0.55;
+}
+
+
+/* =========================================================
+   BOOKING HEADER
+========================================================= */
+
+.booking-header {
+  width: min(1180px, 88%);
+  margin: 0 auto;
+
+  padding: 75px 0 55px;
+}
+
+.booking-header > span {
+  display: block;
+
+  margin-bottom: 15px;
+
+  color: #a07c4d;
+
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.booking-header h1 {
+  margin: 0;
+
+  max-width: 800px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(48px, 6vw, 82px);
+  line-height: 0.95;
+  font-weight: 400;
+
+  letter-spacing: -3px;
+}
+
+.booking-header h1 em {
+  font-style: italic;
+}
+
+.booking-header p {
+  max-width: 620px;
+
+  margin: 24px 0 0;
+
+  color: #69736e;
+
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+
+/* =========================================================
+   HOTEL GALLERY SECTION
+========================================================= */
+
+.booking-gallery-section {
+  width: min(1180px, 88%);
+  margin: 0 auto;
+
+  padding: 20px 0 75px;
+}
+
+.booking-gallery-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+
+  gap: 40px;
+
+  margin-bottom: 28px;
+}
+
+.booking-gallery-heading > span {
+  color: #a07c4d;
+
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.booking-gallery-heading h2 {
+  margin: 0;
+
+  max-width: 550px;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(38px, 4vw, 58px);
+  line-height: 0.98;
+
+  font-weight: 400;
+  letter-spacing: -2px;
+}
+
+.booking-gallery-heading h2 em {
+  font-style: italic;
+}
+
+
+/* =========================================================
+   GALLERY GRID
+========================================================= */
+
+.booking-gallery {
+  display: grid;
+
+  grid-template-columns: 1.35fr 1fr 0.85fr;
+  grid-template-rows: 200px 200px;
+
+  gap: 12px;
+
+  width: 100%;
+}
+
+.gallery-image {
+  position: relative;
+
+  overflow: hidden;
+
+  background: #ddd;
+}
+
+.gallery-image img {
+  width: 100%;
+  height: 100%;
+
+  display: block;
+
+  object-fit: cover;
+
+  transition: transform 0.6s ease;
+}
+
+.gallery-image:hover img {
+  transform: scale(1.035);
+}
+
+
+/* LARGE IMAGE */
+
+.gallery-image-1 {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+
+
+/* SECOND IMAGE */
+
+.gallery-image-2 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+
+/* THIRD IMAGE */
+
+.gallery-image-3 {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+
+/* FOURTH IMAGE */
+
+.gallery-image-4 {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+
+/* FIFTH IMAGE */
+
+.gallery-image-5 {
+  display: none;
+}
+
+
+/* =========================================================
+   HOTEL CONTACT
+========================================================= */
+
+.hotel-contact-line {
+  margin-top: 22px;
+
+  padding: 20px 0;
+
+  border-top: 1px solid rgba(25, 53, 45, 0.14);
+  border-bottom: 1px solid rgba(25, 53, 45, 0.14);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+}
+
+.hotel-contact-item {
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  white-space: nowrap;
+}
+
+.hotel-contact-item span {
+  color: #a07c4d;
+
+  font-size: 8px;
+  letter-spacing: 2px;
+
+  flex-shrink: 0;
+}
+
+.hotel-contact-item strong {
+  color: #29453d;
+
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.hotel-contact-divider {
+  width: 1px;
+  height: 22px;
+
+  background: rgba(25, 53, 45, 0.16);
+}
+
+
+/* =========================================================
+   HOTEL HIGHLIGHTS
+========================================================= */
+
+.hotel-highlights-section {
+  width: min(1180px, 88%);
+  margin: 0 auto;
+
+  padding: 80px 0;
+
+  border-top: 1px solid rgba(25, 53, 45, 0.1);
+}
+
+.hotel-highlights-heading > span {
+  color: #a07c4d;
+
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.hotel-highlights-heading h2 {
+  margin: 15px 0 45px;
+
+  max-width: 650px;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(40px, 4.5vw, 62px);
+
+  line-height: 0.96;
+  font-weight: 400;
+
+  letter-spacing: -2px;
+}
+
+.hotel-highlights-grid {
+  display: grid;
+
+  grid-template-columns: repeat(4, 1fr);
+
+  border-top: 1px solid rgba(25, 53, 45, 0.14);
+}
+
+.hotel-highlight {
+  padding: 25px 25px 20px 0;
+
+  border-right: 1px solid rgba(25, 53, 45, 0.14);
+
+  margin-right: 25px;
+}
+
+.hotel-highlight:last-child {
+  border-right: none;
+}
+
+.hotel-highlight > span {
+  color: #a07c4d;
+
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.hotel-highlight h3 {
+  margin: 20px 0 10px;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.hotel-highlight p {
+  margin: 0;
+
+  color: #68736e;
+
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+
+/* =========================================================
+   SEARCH / AVAILABILITY
+========================================================= */
+
+.booking-search-section {
+  width: min(1180px, 88%);
+  margin: 0 auto;
+
+  padding: 75px 0;
+}
+
+.booking-search-heading {
+  margin-bottom: 28px;
+}
+
+.booking-search-heading span {
+  color: #a07c4d;
+
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.booking-search-heading h2 {
+  margin: 12px 0 0;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(40px, 4.5vw, 60px);
+
+  font-weight: 400;
+  letter-spacing: -2px;
+}
+
+
+/* SEARCH BOX */
+
+.booking-search-box {
+  display: grid;
+
+  grid-template-columns:
+    1fr
+    1fr
+    0.8fr
+    0.8fr
+    0.8fr
+    auto;
+
+  background: #fff;
+
+  border: 1px solid rgba(25, 53, 45, 0.12);
+
+  box-shadow: 0 15px 40px rgba(25, 53, 45, 0.06);
+}
+
+.booking-search-field {
+  min-width: 0;
+
+  padding: 20px;
+
+  border-right: 1px solid rgba(25, 53, 45, 0.1);
+}
+
+.booking-search-field label {
+  display: block;
+
+  margin-bottom: 9px;
+
+  color: #a07c4d;
+
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.booking-search-field input,
+.booking-search-field select {
+  width: 100%;
+
+  border: none;
+  outline: none;
+
+  background: transparent;
+
+  color: #19352d;
+
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.booking-search-button {
+  min-width: 170px;
+
+  border: none;
+
+  padding: 0 25px;
+
+  background: #19352d;
+  color: #fff;
+
+  font-size: 10px;
+  letter-spacing: 1.7px;
+
+  cursor: pointer;
+
+  transition: background 0.3s ease;
+}
+
+.booking-search-button:hover {
+  background: #315247;
+}
+
+
+/* =========================================================
+   AVAILABLE ROOM
+========================================================= */
+
+.available-room-section {
+  width: min(1180px, 88%);
+  margin: 0 auto;
+
+  padding: 65px 0 90px;
+}
+
+.available-heading {
+  margin-bottom: 25px;
+}
+
+.available-heading span {
+  color: #a07c4d;
+
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.available-heading h2 {
+  margin: 12px 0 0;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(40px, 4.5vw, 60px);
+
+  font-weight: 400;
+
+  letter-spacing: -2px;
+}
+
+
+/* =========================================================
+   ROOM CARD
+========================================================= */
+
+.available-room-card {
+  display: grid;
+
+  grid-template-columns: minmax(320px, 0.85fr) minmax(420px, 1.15fr);
+
+  width: 100%;
+
+  background: #fff;
+
+  border: 1px solid rgba(25, 53, 45, 0.12);
+
+  box-shadow: 0 18px 55px rgba(25, 53, 45, 0.07);
+
+  overflow: hidden;
+}
+
+
+/* =========================================================
+   ROOM IMAGE — IMPORTANT
+========================================================= */
+
+.available-room-image {
+  width: 100%;
+
+  height: 480px;
+
+  overflow: hidden;
+
+  background: #ddd;
+}
+
+.available-room-image img {
+  width: 100%;
+  height: 100%;
+
+  display: block;
+
+  object-fit: cover;
+
+  object-position: center;
+}
+
+
+/* =========================================================
+   ROOM DETAILS
+========================================================= */
+
+.available-room-details {
+  padding: 42px 45px;
+
+  min-width: 0;
+}
+
+.available-label {
+  display: block;
+
+  margin-bottom: 12px;
+
+  color: #a07c4d;
+
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.available-room-details h2 {
+  margin: 0 0 10px;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(32px, 3.5vw, 48px);
+
+  line-height: 1;
+
+  font-weight: 400;
+
+  letter-spacing: -1.5px;
+}
+
+.room-view-text {
+  margin: 0 0 28px;
+
+  color: #68736e;
+
+  font-size: 13px;
+}
+
+
+/* =========================================================
+   ROOM INFORMATION
+========================================================= */
+
+.available-room-info {
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  margin-bottom: 28px;
+
+  border-top: 1px solid rgba(25, 53, 45, 0.12);
+  border-bottom: 1px solid rgba(25, 53, 45, 0.12);
+}
+
+.available-room-info > div {
+  padding: 17px 14px;
+
+  border-right: 1px solid rgba(25, 53, 45, 0.12);
+}
+
+.available-room-info > div:last-child {
+  border-right: none;
+}
+
+.available-room-info span,
+.booking-room-price span {
+  display: block;
+
+  margin-bottom: 6px;
+
+  color: #a07c4d;
+
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.available-room-info strong {
+  color: #19352d;
+
+  font-size: 13px;
+  font-weight: 400;
+}
+
+
+/* =========================================================
+   PRICE
+========================================================= */
+
+.booking-room-price {
+  margin-bottom: 28px;
+}
+
+.booking-room-price strong {
+  display: block;
+
+  color: #19352d;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: 34px;
+
+  font-weight: 400;
+}
+
+.booking-room-price small {
+  display: block;
+
+  margin-top: 6px;
+
+  color: #777;
+
+  font-size: 10px;
+}
+
+
+/* =========================================================
+   GUEST DETAILS
+========================================================= */
+
+.guest-form {
+  padding-top: 25px;
+
+  border-top: 1px solid rgba(25, 53, 45, 0.12);
+}
+
+.guest-form h3 {
+  margin: 0 0 22px;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: 27px;
+
+  font-weight: 400;
+}
+
+.guest-form-grid {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 18px 22px;
+}
+
+.guest-form-grid label {
+  display: block;
+
+  margin-bottom: 7px;
+
+  color: #a07c4d;
+
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.guest-form-grid input {
+  width: 100%;
+
+  height: 44px;
+
+  padding: 0 12px;
+
+  border: 1px solid rgba(25, 53, 45, 0.14);
+
+  outline: none;
+
+  background: #faf9f5;
+
+  color: #19352d;
+
+  font-size: 13px;
+
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.guest-form-grid input:focus {
+  border-color: #19352d;
+
+  background: #fff;
+}
+
+.guest-form-grid input::placeholder {
+  color: #929a96;
+}
+
+
+/* =========================================================
+   CONFIRM BOOKING
+========================================================= */
+
+.confirm-booking-button {
+  width: 100%;
+
+  margin-top: 25px;
+
+  padding: 16px 22px;
+
+  border: none;
+
+  background: #19352d;
+  color: #fff;
+
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+
+  cursor: pointer;
+
+  transition:
+    background 0.3s ease,
+    transform 0.2s ease;
+}
+
+.confirm-booking-button:hover {
+  background: #315247;
+
+  transform: translateY(-1px);
+}
+
+
+/* =========================================================
+   CONFIRMATION
+========================================================= */
+
+.booking-confirmation {
+  width: min(900px, 88%);
+  margin: 0 auto;
+
+  padding: 90px 0;
+}
+
+.confirmation-eyebrow {
+  color: #a07c4d;
+
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.booking-confirmation h1 {
+  margin: 20px 0;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(48px, 6vw, 78px);
+
+  line-height: 0.95;
+
+  font-weight: 400;
+
+  letter-spacing: -3px;
+}
+
+.booking-confirmation h1 em {
+  font-style: italic;
+}
+
+.confirmation-message {
+  max-width: 570px;
+
+  color: #64716c;
+
+  font-size: 15px;
+
+  line-height: 1.7;
+}
+
+
+/* =========================================================
+   CONFIRMATION CARD
+========================================================= */
+
+.confirmation-card {
+  margin-top: 45px;
+
+  display: grid;
+
+  grid-template-columns: repeat(5, 1fr);
+
+  background: #fff;
+
+  border: 1px solid rgba(25, 53, 45, 0.12);
+}
+
+.confirmation-card > div {
+  padding: 20px;
+
+  border-right: 1px solid rgba(25, 53, 45, 0.12);
+}
+
+.confirmation-card > div:last-child {
+  border-right: none;
+}
+
+.confirmation-card span {
+  display: block;
+
+  margin-bottom: 8px;
+
+  color: #a07c4d;
+
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.confirmation-card strong {
+  color: #19352d;
+
+  font-size: 12px;
+
+  font-weight: 400;
+}
+
+.confirmation-contact {
+  display: flex;
+
+  gap: 25px;
+
+  margin-top: 25px;
+
+  color: #66736d;
+
+  font-size: 12px;
+}
+
+.booking-home-button {
+  display: inline-block;
+
+  margin-top: 32px;
+
+  padding: 14px 22px;
+
+  background: #19352d;
+  color: #fff;
+
+  text-decoration: none;
+
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.booking-footer {
+  margin-top: 60px;
+
+  padding: 38px 6%;
+
+  background: #29483f;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 30px;
+}
+
+.booking-footer-logo {
+  color: #f5f2ea;
+
+  font-size: 11px;
+
+  letter-spacing: 2.5px;
+
+  font-weight: 600;
+}
+
+.booking-footer p {
+  margin: 0;
+
+  color: rgba(245, 242, 234, 0.65);
+
+  font-size: 11px;
+}
+
+
+/* =========================================================
+   NOT FOUND
+========================================================= */
+
+.booking-not-found {
+  min-height: 100vh;
+
+  padding: 100px 8%;
+
+  background: #f5f2ea;
+
+  color: #19352d;
+}
+
+.booking-not-found h1 {
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: 55px;
+
+  font-weight: 400;
+}
+
+.booking-not-found a {
+  color: #19352d;
+}
+
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1000px) {
+
+  .booking-header {
+    padding-top: 60px;
+  }
+
+  /* Gallery */
+
+  .booking-gallery {
+    grid-template-columns: 1fr 1fr;
+
+    grid-template-rows:
+      280px
+      210px
+      210px;
+  }
+
+  .gallery-image-1 {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .gallery-image-2 {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .gallery-image-3 {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .gallery-image-4 {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+
+
+  /* Contact */
+
+  .hotel-contact-line {
+    flex-wrap: wrap;
+  }
+
+  .hotel-contact-item {
+    flex: 1 1 30%;
+  }
+
+  .hotel-contact-divider {
+    display: none;
+  }
+
+
+  /* Highlights */
+
+  .hotel-highlights-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+
+  /* Search */
+
+  .booking-search-box {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .booking-search-field {
+    border-bottom: 1px solid rgba(25, 53, 45, 0.1);
+  }
+
+  .booking-search-button {
+    min-height: 60px;
+  }
+
+
+  /* Room */
+
+  .available-room-card {
+    grid-template-columns: 1fr;
+  }
+
+  .available-room-image {
+    height: 380px;
+  }
+
+  .available-room-image img {
+    height: 100%;
+  }
+
+
+  /* Confirmation */
+
+  .confirmation-card {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .confirmation-card > div:nth-child(2n) {
+    border-right: none;
+  }
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 650px) {
+
+  .booking-nav {
+    padding: 18px 20px;
+  }
+
+
+  .booking-header {
+    width: 90%;
+
+    padding: 55px 0 40px;
+  }
+
+  .booking-header h1 {
+    font-size: 48px;
+
+    letter-spacing: -2px;
+  }
+
+  .booking-header p {
+    font-size: 14px;
+  }
+
+
+  /* Gallery */
+
+  .booking-gallery-section,
+  .booking-search-section,
+  .available-room-section {
+    width: 90%;
+  }
+
+  .booking-gallery-heading {
+    display: block;
+  }
+
+  .booking-gallery-heading h2 {
+    margin-top: 15px;
+  }
+
+  .booking-gallery {
+    grid-template-columns: 1fr;
+
+    grid-template-rows:
+      repeat(4, 210px);
+  }
+
+  .gallery-image-1,
+  .gallery-image-2,
+  .gallery-image-3,
+  .gallery-image-4 {
+    grid-column: 1;
+
+    grid-row: auto;
+  }
+
+
+  /* Contact */
+
+  .hotel-contact-line {
+    display: block;
+  }
+
+  .hotel-contact-item {
+    margin-bottom: 15px;
+
+    white-space: normal;
+  }
+
+  .hotel-contact-item:last-child {
+    margin-bottom: 0;
+  }
+
+
+  /* Highlights */
+
+  .hotel-highlights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hotel-highlight {
+    padding: 25px 0;
+
+    border-right: none;
+
+    border-bottom: 1px solid rgba(25, 53, 45, 0.14);
+
+    margin-right: 0;
+  }
+
+  .hotel-highlight:last-child {
+    border-bottom: none;
+  }
+
+
+  /* Search */
+
+  .booking-search-box {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-search-field {
+    border-right: none;
+  }
+
+  .booking-search-button {
+    min-height: 60px;
+  }
+
+
+  /* =====================================================
+     ROOM CARD MOBILE
+  ===================================================== */
+
+  .available-room-card {
+    grid-template-columns: 1fr;
+  }
+
+  .available-room-image {
+    height: 300px;
+  }
+
+  .available-room-image img {
+    height: 300px;
+  }
+
+  .available-room-details {
+    padding: 30px 24px;
+  }
+
+  .available-room-details h2 {
+    font-size: 36px;
+  }
+
+
+  /* Room info */
+
+  .available-room-info {
+    grid-template-columns: 1fr;
+  }
+
+  .available-room-info > div {
+    border-right: none;
+
+    border-bottom: 1px solid rgba(25, 53, 45, 0.12);
+  }
+
+  .available-room-info > div:last-child {
+    border-bottom: none;
+  }
+
+
+  /* Guest form */
+
+  .guest-form-grid {
+    grid-template-columns: 1fr;
+
+    gap: 15px;
+  }
+
+  .guest-form-grid input {
+    height: 46px;
+  }
+
+
+  /* Confirmation */
+
+  .confirmation-card {
+    grid-template-columns: 1fr;
+  }
+
+  .confirmation-card > div {
+    border-right: none;
+
+    border-bottom: 1px solid rgba(25, 53, 45, 0.12);
+  }
+
+  .confirmation-card > div:last-child {
+    border-bottom: none;
+  }
+
+  .confirmation-contact {
+    display: block;
+  }
+
+
+  /* Footer */
+
+  .booking-footer {
+    display: block;
+
+    padding: 35px 20px;
+  }
+
+  .booking-footer p {
+    margin-top: 12px;
+  }
+}

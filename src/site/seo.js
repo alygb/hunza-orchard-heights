@@ -1,0 +1,152 @@
+/* =====================================================
+   SEO — page titles, descriptions, link previews and
+   Google structured data. Used by the browser (App.jsx)
+   and by the build-time pre-renderer (scripts/prerender.mjs).
+===================================================== */
+
+import { AMENITIES, CATEGORIES, HOTEL, LOWEST_PRICE, findCategory, formatPKR } from "./data";
+
+// TODO: set this to the live domain once you have one (no trailing slash).
+export const SITE_URL = "https://hunzaorchardheights.com";
+
+const DEFAULT_IMAGE = "/images/og-image.jpg";
+const HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
+
+/* Every page that is pre-rendered and listed in sitemap.xml */
+export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking"];
+
+/* Title, description and preview image for a path */
+export function getMeta(path) {
+  const [, section, id] = path.split("/");
+
+  if (path === "/") {
+    return {
+      title: `${HOTEL.name} · Mountain Retreat Hotel in Hunza, Pakistan`,
+      description:
+        `A peaceful hotel among the apricot orchards of Hunza, Gilgit-Baltistan, with views of Rakaposhi, ` +
+        `Golden Peak and the Indus valley. Rooms from ${formatPKR(LOWEST_PRICE)} per night.`,
+      image: DEFAULT_IMAGE,
+    };
+  }
+
+  if (section === "rooms" && !id) {
+    return {
+      title: `Rooms & Suites · ${HOTEL.name}`,
+      description:
+        `Six room categories with views of Rakaposhi, Golden Peak and the Hunza mountains — ` +
+        `from ${formatPKR(LOWEST_PRICE)} to ${formatPKR(HIGHEST_PRICE)} per night.`,
+      image: DEFAULT_IMAGE,
+    };
+  }
+
+  const room =
+    (section === "category" && findCategory(id)) ||
+    (section === "rooms" && CATEGORIES.find((c) => c.rooms.includes(id)));
+  if (room) {
+    return {
+      title: `${room.name} · ${HOTEL.name}, Hunza`,
+      description: `${room.description} ${room.views.join(", ")}. Up to ${room.guests} guests, from ${formatPKR(room.price)} per night.`,
+      image: room.image,
+    };
+  }
+
+  if (section === "booking") {
+    return {
+      title: `Book Your Stay · ${HOTEL.name}`,
+      description: `Check dates, choose your room and send a booking request to ${HOTEL.name} in Hunza on WhatsApp. No payment needed to request.`,
+      image: DEFAULT_IMAGE,
+      noindex: Boolean(id),
+    };
+  }
+
+  return {
+    title: `Page Not Found · ${HOTEL.name}`,
+    description: "The page you're looking for doesn't exist or has moved.",
+    image: DEFAULT_IMAGE,
+    noindex: true,
+  };
+}
+
+const absolute = (p) => (p.startsWith("http") ? p : `${SITE_URL}${p}`);
+const hasRealPhone = !/X/i.test(HOTEL.phone);
+
+/* schema.org Hotel data, so Google can show address, prices and contact details */
+export function hotelJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Hotel",
+    name: HOTEL.name,
+    description: getMeta("/").description,
+    url: SITE_URL,
+    image: [absolute(DEFAULT_IMAGE), ...CATEGORIES.map((c) => absolute(c.image))],
+    ...(hasRealPhone && { telephone: HOTEL.phone }),
+    email: HOTEL.email,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Hunza",
+      addressRegion: "Gilgit-Baltistan",
+      addressCountry: "PK",
+    },
+    priceRange: `${formatPKR(LOWEST_PRICE)} – ${formatPKR(HIGHEST_PRICE)}`,
+    currenciesAccepted: "PKR",
+    checkinTime: "14:00",
+    checkoutTime: "12:00",
+    numberOfRooms: CATEGORIES.reduce((n, c) => n + c.rooms.length, 0),
+    petsAllowed: false,
+    amenityFeature: AMENITIES.map((a) => ({
+      "@type": "LocationFeatureSpecification",
+      name: a.label,
+      value: true,
+    })),
+    containsPlace: CATEGORIES.map((c) => ({
+      "@type": "HotelRoom",
+      name: c.name,
+      description: c.description,
+      url: absolute(`/category/${c.id}`),
+      occupancy: { "@type": "QuantitativeValue", maxValue: c.guests },
+    })),
+  };
+}
+
+/* The <head> tags for a path, as an HTML string (used at build time) */
+export function headTags(path) {
+  const m = getMeta(path);
+  const url = absolute(path === "/" ? "/" : path);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+  const tags = [
+    `<title>${esc(m.title)}</title>`,
+    `<meta name="description" content="${esc(m.description)}" />`,
+    m.noindex ? `<meta name="robots" content="noindex" />` : `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:type" content="${path === "/" ? "website" : "article"}" />`,
+    `<meta property="og:site_name" content="${esc(HOTEL.name)}" />`,
+    `<meta property="og:title" content="${esc(m.title)}" />`,
+    `<meta property="og:description" content="${esc(m.description)}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${absolute(m.image)}" />`,
+    `<meta property="og:locale" content="en_PK" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${esc(m.title)}" />`,
+    `<meta name="twitter:description" content="${esc(m.description)}" />`,
+    `<meta name="twitter:image" content="${absolute(m.image)}" />`,
+  ];
+  if (path === "/") {
+    const json = JSON.stringify(hotelJsonLd()).replace(/</g, "\\u003c");
+    tags.push(`<script type="application/ld+json">${json}</script>`);
+  }
+  return tags.join("\n    ");
+}
+
+/* Keep the title and description right while the app runs in the browser
+   (covers dev mode and pages that aren't pre-rendered, like /booking/deluxe-plus) */
+export function applyMeta(path) {
+  const m = getMeta(path);
+  document.title = m.title;
+  let desc = document.querySelector('meta[name="description"]');
+  if (!desc) {
+    desc = document.createElement("meta");
+    desc.name = "description";
+    document.head.appendChild(desc);
+  }
+  desc.content = m.description;
+}

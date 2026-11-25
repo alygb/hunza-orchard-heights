@@ -12,6 +12,9 @@ export const SITE_URL = "https://hunzaorchardheights.com";
 const DEFAULT_IMAGE = "/images/og-image.jpg";
 const HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
 
+/* Pages built ahead of time but kept out of the sitemap and search (links sent to guests) */
+export const PRIVATE_ROUTES = ["/pay"];
+
 /* Every page that is pre-rendered and listed in sitemap.xml */
 export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking", "/faq", "/privacy"];
 
@@ -65,6 +68,17 @@ export function getMeta(path) {
       description:
         "Is the road to Hunza open in winter? Is there power backup and mobile signal? Answers to the questions guests ask most, plus live weather and road conditions.",
       image: DEFAULT_IMAGE,
+    };
+  }
+
+  /* The shell page served for any URL that isn't built ahead of time
+     (e.g. /booking/deluxe-plus). The real title is set once the page loads. */
+  if (path === "/__shell") {
+    return {
+      title: `${HOTEL.name} · Hunza, Pakistan`,
+      description: getMeta("/").description,
+      image: DEFAULT_IMAGE,
+      noindex: true,
     };
   }
 

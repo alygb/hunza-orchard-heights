@@ -4,6 +4,6 @@
 import { renderToString } from "react-dom/server";
 import App from "./App.jsx";
 
-export { ROUTES, SITE_URL, headTags } from "./site/seo";
+export { PRIVATE_ROUTES, ROUTES, SITE_URL, headTags } from "./site/seo";
 
 export const render = (url) => renderToString(<App url={url} />);

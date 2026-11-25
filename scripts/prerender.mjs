@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const ssr = path.join(root, "dist-ssr");
 
-const { render, headTags, ROUTES, SITE_URL } = await import(
+const { render, headTags, PRIVATE_ROUTES, ROUTES, SITE_URL } = await import(
   pathToFileURL(path.join(ssr, "entry-server.js")).href
 );
 
@@ -31,9 +31,9 @@ const page = (url, body) =>
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 
 // Shell for everything not pre-rendered: correct generic tags, no body.
-fs.writeFileSync(path.join(dist, "app.html"), page("/app", ""));
+fs.writeFileSync(path.join(dist, "app.html"), page("/__shell", ""));
 
-for (const url of ROUTES) {
+for (const url of [...ROUTES, ...PRIVATE_ROUTES]) {
   const file = url === "/" ? path.join(dist, "index.html") : path.join(dist, url, "index.html");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, page(url, render(url)));

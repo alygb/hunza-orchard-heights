@@ -3,15 +3,16 @@
    (supabase/functions/create-booking) so nothing is lost,
    even if the guest never presses Send in WhatsApp.
 
-   Set these at build time (Vercel → Settings → Environment
-   Variables, or a .env.production file for other hosts):
-     VITE_SUPABASE_URL              e.g. https://abcdefgh.supabase.co
-     VITE_SUPABASE_PUBLISHABLE_KEY  e.g. sb_publishable_...   (safe to be public)
-   If they're missing, the site still works through WhatsApp only.
+   The project URL and PUBLISHABLE key below are designed to be
+   public (they only allow what the create-booking function allows),
+   so they live in the code and the site works on any host with no
+   settings. Never put the secret key here.
+   To point a build at a different Supabase project, set
+   VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY at build time.
 ===================================================== */
 
-const URL = import.meta.env.VITE_SUPABASE_URL;
-const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const URL = import.meta.env.VITE_SUPABASE_URL || "https://vpzwzzwpwhpabbttzsbw.supabase.co";
+const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_YKI8S2UaNNyDvPU9fyEXqw_Fi-UFbwW";
 
 export const bookingApiEnabled = Boolean(URL && KEY);
 

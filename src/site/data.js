@@ -155,7 +155,8 @@ export const roomPhotos = (room) => [
 export const findCategory = (id) =>
   CATEGORIES.find((c) => c.id === id || c.aliases?.includes(id)) || null;
 
-export const LOWEST_PRICE = Math.min(...CATEGORIES.map((c) => c.price));
+export let LOWEST_PRICE = Math.min(...CATEGORIES.map((c) => c.price));
+export let HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
 
 /* "Choose your view" section on the home page.
    Rooms are matched automatically by the words in their `views` list. */
@@ -594,7 +595,9 @@ export const FAQS = [
       },
       {
         q: "Do I need to pay a deposit?",
-        a: `Yes — a ${DEPOSIT.percent}% deposit confirms your booking, payable by bank transfer, JazzCash, Easypaisa or card. The balance is paid on arrival in cash or by card.`,
+        get a() {
+          return `Yes — a ${DEPOSIT.percent}% deposit confirms your booking, payable by bank transfer, JazzCash, Easypaisa or card. The balance is paid on arrival in cash or by card.`;
+        },
       },
       {
         q: "What is the cancellation policy?",
@@ -607,3 +610,108 @@ export const FAQS = [
     ],
   },
 ];
+
+/* The deposit line in the payment policy follows the deposit % set in the dashboard */
+Object.defineProperty(POLICIES.find((x) => x.title === "Payment").items, 0, {
+  get: () => `A ${DEPOSIT.percent}% deposit confirms your booking`,
+  enumerable: true,
+});
+
+/* =====================================================
+   CONTENT FROM THE DASHBOARD
+   Staff edit these in /admin → Website. They are stored in the
+   Supabase table site_content and applied on top of the defaults
+   above — when the site loads (src/site/content.js) and when it is
+   built (scripts/prerender.mjs). Anything never edited keeps the
+   default written in this file.
+===================================================== */
+
+export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "reviews", "rating", "payment"];
+
+const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+const text = (v, max = 2000) => (typeof v === "string" ? v.slice(0, max) : "");
+const replaceAll = (arr, items) => arr.splice(0, arr.length, ...items);
+
+/* Apply a { key: value } map from site_content. Unknown or malformed values are ignored. */
+export function applyContent(content) {
+  if (!isObj(content)) return;
+  const { contact, rates, roads, services, packages, reviews, rating, payment } = content;
+
+  if (isObj(contact)) {
+    if (text(contact.phone)) HOTEL.phone = text(contact.phone, 40);
+    if (/^\d{8,15}$/.test(contact.whatsapp ?? "")) HOTEL.whatsapp = contact.whatsapp;
+    if (text(contact.email).includes("@")) HOTEL.email = text(contact.email, 160);
+  }
+
+  if (isObj(rates)) {
+    if (isObj(rates.rooms)) {
+      for (const c of CATEGORIES) {
+        const price = Number(rates.rooms[c.id]);
+        if (Number.isInteger(price) && price > 0) c.price = price;
+      }
+      LOWEST_PRICE = Math.min(...CATEGORIES.map((c) => c.price));
+      HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
+    }
+    const pct = Number(rates.depositPercent);
+    if (Number.isInteger(pct) && pct >= 0 && pct <= 100) DEPOSIT.percent = pct;
+  }
+
+  if (Array.isArray(roads)) {
+    for (const r of roads) {
+      const road = ROADS.find((x) => x.id === r?.id);
+      if (!road) continue;
+      road.status = ["open", "caution", "closed"].includes(r.status) ? r.status : "";
+      road.note = road.status ? text(r.note, 300) : "";
+      road.updated = road.status ? text(r.updated, 40) : "";
+    }
+  }
+
+  const list = (v, fn) => (Array.isArray(v) ? v.filter(isObj).map(fn).filter(Boolean) : null);
+
+  const svc = list(services, (x) => text(x.title) && { icon: text(x.icon, 20) || "leaf", title: text(x.title, 80), text: text(x.text, 400) });
+  if (svc) replaceAll(SERVICES, svc);
+
+  const pkg = list(packages, (x) => text(x.title) && { season: text(x.season, 60), title: text(x.title, 80), text: text(x.text, 400) });
+  if (pkg) replaceAll(PACKAGES, pkg);
+
+  const rev = list(reviews, (x) => text(x.name) && text(x.text) && {
+    name: text(x.name, 60), from: text(x.from, 60), date: text(x.date, 40), source: text(x.source, 40), text: text(x.text, 1200),
+  });
+  if (rev) replaceAll(REVIEWS, rev);
+
+  if (isObj(rating)) {
+    const value = Number(rating.value);
+    const count = Number(rating.count);
+    RATING.value = value >= 1 && value <= 5 ? Math.round(value * 10) / 10 : null;
+    RATING.count = Number.isInteger(count) && count > 0 ? count : null;
+    RATING.source = text(rating.source, 40) || "Google";
+    RATING.url = /^https:\/\//.test(rating.url ?? "") ? text(rating.url, 500) : "";
+  }
+
+  if (isObj(payment)) {
+    for (const k of ["bank", "jazzcash", "easypaisa"]) {
+      if (!isObj(payment[k])) continue;
+      for (const f of Object.keys(DEPOSIT[k])) DEPOSIT[k][f] = text(payment[k][f], 120);
+    }
+    DEPOSIT.cardLink = /^https:\/\//.test(payment.cardLink ?? "") ? text(payment.cardLink, 500) : "";
+  }
+}
+
+/* The values currently in use, in the same shape as site_content (used by the dashboard forms) */
+export function currentContent() {
+  return {
+    contact: { phone: HOTEL.phone, whatsapp: HOTEL.whatsapp, email: HOTEL.email },
+    rates: { depositPercent: DEPOSIT.percent, rooms: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.price])) },
+    roads: ROADS.map((r) => ({ id: r.id, name: r.name, status: r.status, note: r.note, updated: r.updated })),
+    services: SERVICES.map((x) => ({ ...x })),
+    packages: PACKAGES.map((x) => ({ ...x })),
+    reviews: REVIEWS.map((x) => ({ ...x })),
+    rating: { ...RATING },
+    payment: {
+      bank: { ...DEPOSIT.bank },
+      jazzcash: { ...DEPOSIT.jazzcash },
+      easypaisa: { ...DEPOSIT.easypaisa },
+      cardLink: DEPOSIT.cardLink,
+    },
+  };
+}

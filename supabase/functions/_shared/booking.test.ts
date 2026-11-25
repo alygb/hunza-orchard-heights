@@ -49,6 +49,18 @@ Deno.test("rejects bad input", () => {
   }
 });
 
+Deno.test("prices and deposit set in the dashboard are used", () => {
+  const { booking } = validate(base, TODAY, { depositPercent: 30, rooms: { "deluxe-plus": 28000 } });
+  assertEquals(booking?.total_pkr, 28000 * 2);
+  assertEquals(booking?.deposit_pkr, Math.round(28000 * 2 * 0.3));
+});
+
+Deno.test("bad dashboard values fall back to defaults", () => {
+  const { booking } = validate(base, TODAY, { depositPercent: "lots", rooms: { "deluxe-plus": -5 } });
+  assertEquals(booking?.total_pkr, 26000 * 2);
+  assertEquals(booking?.deposit_pkr, 26000);
+});
+
 Deno.test("long text is trimmed, not rejected", () => {
   const { booking } = validate({ ...base, request: "x".repeat(5000) }, TODAY);
   assertEquals(booking?.special_request?.length, 1000);

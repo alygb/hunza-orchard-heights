@@ -4,13 +4,12 @@
    and by the build-time pre-renderer (scripts/prerender.mjs).
 ===================================================== */
 
-import { AMENITIES, CATEGORIES, FAQS, HOTEL, LOWEST_PRICE, RATING, findCategory, formatPKR } from "./data";
+import { AMENITIES, CATEGORIES, FAQS, HIGHEST_PRICE, HOTEL, LOWEST_PRICE, RATING, findCategory, formatPKR } from "./data";
 
 // TODO: set this to the live domain once you have one (no trailing slash).
 export const SITE_URL = "https://hunzaorchardheights.com";
 
 const DEFAULT_IMAGE = "/images/og-image.jpg";
-const HIGHEST_PRICE = Math.max(...CATEGORIES.map((c) => c.price));
 
 /* Pages built ahead of time but kept out of the sitemap and search (links sent to guests) */
 export const PRIVATE_ROUTES = ["/pay"];

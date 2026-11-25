@@ -7,6 +7,7 @@ import Overview from "./Overview";
 import Bookings from "./Bookings";
 import Calendar from "./Calendar";
 import NewBooking from "./NewBooking";
+import Website from "./Website";
 import BookingDrawer from "./BookingDrawer";
 
 /* =====================================================
@@ -18,6 +19,7 @@ const NAV = [
   { path: "/admin/bookings", label: "Bookings", icon: "layers" },
   { path: "/admin/calendar", label: "Calendar", icon: "calendar" },
   { path: "/admin/new", label: "Add booking", icon: "plus" },
+  { path: "/admin/website", label: "Website", icon: "eye" },
 ];
 
 const currentPath = () => window.location.pathname.replace(/\/+$/, "") || "/admin";
@@ -235,6 +237,7 @@ export default function AdminApp() {
   if (path === "/admin/bookings") page = <Bookings bookings={bookings} onOpen={setOpenId} go={go} initialFilter={filter} />;
   else if (path === "/admin/calendar") page = <Calendar bookings={bookings} onOpen={setOpenId} />;
   else if (path === "/admin/new") page = <NewBooking bookings={bookings} onCreate={createBooking} go={go} />;
+  else if (path === "/admin/website") page = <Website />;
   else page = <Overview bookings={bookings} onOpen={setOpenId} go={go} />;
 
   return (

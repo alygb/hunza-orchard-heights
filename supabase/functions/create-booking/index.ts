@@ -12,7 +12,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
-import { type Booking, DEPOSIT_PERCENT, str, validate } from "../_shared/booking.ts";
+import { type Booking, str, validate } from "../_shared/booking.ts";
 
 /* ---------------- CORS ---------------- */
 
@@ -58,7 +58,7 @@ async function sendAlert(b: Booking): Promise<boolean> {
     ["Check-out", `${pretty(b.check_out)} (${b.nights} night${b.nights > 1 ? "s" : ""})`],
     ["Guests", `${b.adults} adult${b.adults > 1 ? "s" : ""}${b.children ? `, ${b.children} child${b.children > 1 ? "ren" : ""}` : ""}`],
     ["Estimated total", pkr(b.total_pkr)],
-    [`Deposit (${DEPOSIT_PERCENT}%)`, pkr(b.deposit_pkr)],
+    [`Deposit (${b.total_pkr ? Math.round((b.deposit_pkr / b.total_pkr) * 100) : 0}%)`, pkr(b.deposit_pkr)],
     ["Name", b.guest_name],
     ["Phone", b.guest_phone],
     ["Email", b.guest_email],
@@ -113,10 +113,13 @@ const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
   // Honeypot: real visitors never see or fill this field; bots often do.
   if (str(input.website, 200)) return json({ ok: true, ref: str(input.ref, 20) });
 
-  const { booking, error } = validate(input);
-  if (!booking) return json({ error }, 400);
-
   const db = ctx.supabaseAdmin;
+
+  // Current prices from /admin → Website (falls back to rates.json if not set)
+  const { data: ratesRow } = await db.from("site_content").select("value").eq("key", "rates").maybeSingle();
+
+  const { booking, error } = validate(input, undefined, ratesRow?.value);
+  if (!booking) return json({ error }, 400);
 
   // Simple flood protection: at most 3 requests per phone number in 10 minutes.
   const since = new Date(Date.now() - 10 * 60_000).toISOString();

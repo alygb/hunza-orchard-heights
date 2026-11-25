@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../site/ui";
 import { CATEGORIES } from "../site/data";
 import {
-  ALL_ROOMS, DEPOSIT_PERCENT, SOURCES, STATUS, STATUS_KEYS,
-  balanceDue, categoryName, dateTime, depositFor, guestMessages, guestWhatsApp,
+  ALL_ROOMS, SOURCES, STATUS, STATUS_KEYS,
+  balanceDue, categoryName, dateTime, depositFor, depositPercent, guestMessages, guestWhatsApp,
   nightsBetween, pkr, priceFor, roomConflicts, shortDate,
 } from "./lib";
 import { StatusBadge } from "./ui";
@@ -223,7 +223,7 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
             <label>Total (PKR)
               <input type="number" min={0} value={form.total_pkr} onChange={(e) => set("total_pkr", Number(e.target.value))} />
             </label>
-            <label>Deposit ({DEPOSIT_PERCENT}%)
+            <label>Deposit ({depositPercent()}%)
               <input type="number" min={0} value={form.deposit_pkr} onChange={(e) => set("deposit_pkr", Number(e.target.value))} />
             </label>
             <label>Received so far

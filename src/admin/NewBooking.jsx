@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { CATEGORIES } from "../site/data";
 import {
-  ALL_ROOMS, DEPOSIT_PERCENT, SOURCES, STATUS,
-  addDays, categoryName, depositFor, newRef, nightsBetween, pkr, priceFor, roomConflicts, todayPK,
+  ALL_ROOMS, SOURCES, STATUS,
+  addDays, categoryName, depositFor, depositPercent, newRef, nightsBetween, pkr, priceFor, roomConflicts, todayPK,
 } from "./lib";
 
 export default function NewBooking({ bookings, onCreate, go }) {
@@ -171,7 +171,7 @@ export default function NewBooking({ bookings, onCreate, go }) {
             </label>
           </div>
           <p className="adm-muted">
-            {nights > 0 ? `${nights} night${nights > 1 ? "s" : ""} · ` : ""}Deposit ({DEPOSIT_PERCENT}%): {pkr(depositFor(total))}
+            {nights > 0 ? `${nights} night${nights > 1 ? "s" : ""} · ` : ""}Deposit ({depositPercent()}%): {pkr(depositFor(total))}
             {f.total_override !== "" && (
               <> · <button type="button" className="adm-link" onClick={() => set("total_override", "")}>use standard price ({pkr(autoTotal)})</button></>
             )}

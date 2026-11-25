@@ -5,5 +5,8 @@ import { renderToString } from "react-dom/server";
 import App from "./App.jsx";
 
 export { PRIVATE_ROUTES, ROUTES, SITE_URL, headTags } from "./site/seo";
+export { applyContent } from "./site/data";
+export { contentUrl, rowsToContent } from "./site/content";
+export { SUPABASE_KEY } from "./site/bookingApi";
 
 export const render = (url) => renderToString(<App url={url} />);

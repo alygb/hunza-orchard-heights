@@ -1,7 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "../site/bookingApi";
-import { CATEGORIES, HOTEL, addDays, formatPKR, nightsBetween } from "../site/data";
-import RATES from "../../supabase/functions/_shared/rates.json";
+import { CATEGORIES, DEPOSIT, HOTEL, addDays, formatPKR, nightsBetween } from "../site/data";
 
 /* =====================================================
    ADMIN — shared helpers
@@ -74,9 +73,10 @@ export const coversNight = (b, date) => b.check_in <= date && date < b.check_out
 /* ---------- money ---------- */
 
 export const pkr = formatPKR;
-export const DEPOSIT_PERCENT = RATES.depositPercent;
-export const priceFor = (roomId, nights, rooms) => (RATES.rooms[roomId]?.price ?? 0) * nights * rooms;
-export const depositFor = (total) => Math.round((total * DEPOSIT_PERCENT) / 100);
+/* Prices and deposit % follow what's set in Website → Prices */
+export const depositPercent = () => DEPOSIT.percent;
+export const priceFor = (roomId, nights, rooms) => (CATEGORIES.find((c) => c.id === roomId)?.price ?? 0) * nights * rooms;
+export const depositFor = (total) => Math.round((total * DEPOSIT.percent) / 100);
 export const balanceDue = (b) => Math.max(0, (b.total_pkr ?? 0) - (b.paid_pkr ?? 0));
 
 /* ---------- references ---------- */
@@ -126,7 +126,7 @@ export function guestMessages(b) {
       text:
         `Assalam-o-Alaikum ${firstName(b.guest_name)}, thank you for choosing ${HOTEL.name}.\n\n` +
         `Good news — your room is available:\n${stay}\nTotal: ${pkr(b.total_pkr)} (breakfast & taxes included)\n\n` +
-        `To confirm, please pay the ${DEPOSIT_PERCENT}% deposit of ${pkr(b.deposit_pkr)} with reference ${b.ref}:\n${payLink}\n\n` +
+        `To confirm, please pay the ${DEPOSIT.percent}% deposit of ${pkr(b.deposit_pkr)} with reference ${b.ref}:\n${payLink}\n\n` +
         `Then send us a screenshot here. Thank you!`,
     },
     {

@@ -40,10 +40,25 @@ export type Booking = {
   special_request: string | null;
 };
 
+/* Prices / deposit % edited in /admin → Website (site_content key "rates") */
+export type RatesOverride = { depositPercent?: unknown; rooms?: Record<string, unknown> } | null | undefined;
+
+export function effectiveRates(override: RatesOverride): { rooms: Record<string, Rate>; depositPercent: number } {
+  const rooms: Record<string, Rate> = {};
+  for (const [id, rate] of Object.entries(ROOMS)) {
+    const p = Number(override?.rooms?.[id]);
+    rooms[id] = Number.isInteger(p) && p > 0 ? { ...rate, price: p } : rate;
+  }
+  const pct = Number(override?.depositPercent);
+  return { rooms, depositPercent: Number.isInteger(pct) && pct >= 0 && pct <= 100 ? pct : DEPOSIT_PERCENT };
+}
+
 export function validate(
   input: Record<string, unknown>,
   today: string = todayInPakistan(),
+  override?: RatesOverride,
 ): { booking?: Booking; error?: string } {
+  const live = effectiveRates(override);
   const ref = str(input.ref, 20).toUpperCase();
   const roomId = str(input.roomId, 60);
   const checkIn = str(input.checkIn, 10);
@@ -57,7 +72,7 @@ export function validate(
   const request = str(input.request, 1000);
 
   if (!REF_RE.test(ref)) return { error: "Invalid reference." };
-  const rate = ROOMS[roomId];
+  const rate = live.rooms[roomId];
   if (!rate) return { error: "Unknown room." };
   if (!DATE_RE.test(checkIn) || !DATE_RE.test(checkOut)) return { error: "Invalid dates." };
   if (checkIn < today) return { error: "Check-in date is in the past." };
@@ -83,7 +98,7 @@ export function validate(
       adults,
       children,
       total_pkr: total,
-      deposit_pkr: Math.round((total * DEPOSIT_PERCENT) / 100),
+      deposit_pkr: Math.round((total * live.depositPercent) / 100),
       guest_name: name,
       guest_phone: phone,
       guest_email: email,

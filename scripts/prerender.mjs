@@ -11,9 +11,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const ssr = path.join(root, "dist-ssr");
 
-const { render, headTags, PRIVATE_ROUTES, ROUTES, SITE_URL } = await import(
-  pathToFileURL(path.join(ssr, "entry-server.js")).href
-);
+const { render, headTags, PRIVATE_ROUTES, ROUTES, SITE_URL, applyContent, contentUrl, rowsToContent, SUPABASE_KEY } =
+  await import(pathToFileURL(path.join(ssr, "entry-server.js")).href);
+
+// Build the pages with the latest content edited in /admin → Website.
+// If Supabase can't be reached, the defaults in data.js are used.
+try {
+  const res = await fetch(contentUrl, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const content = rowsToContent(await res.json());
+  applyContent(content);
+  console.log(`  applied website content: ${Object.keys(content).join(", ") || "(none edited yet)"}`);
+} catch (err) {
+  console.warn(`  ! could not load website content (${err.message}) — using defaults`);
+}
 
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf-8");
 const TITLE_RE = /\s*<title>[\s\S]*?<\/title>/;

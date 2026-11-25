@@ -3713,3 +3713,38 @@ h3 em {
     transform: none;
   }
 }
+
+/* =====================================================
+   BOOKING SAVE STATUS + SPAM TRAP
+===================================================== */
+
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--stone);
+  color: var(--muted);
+}
+
+.save-status.is-saved {
+  background: #dcebdd;
+  color: #24593a;
+}
+
+.save-status.is-failed {
+  background: var(--apricot-soft);
+  color: #7a4316;
+}
+
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

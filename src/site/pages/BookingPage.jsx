@@ -7,10 +7,15 @@ import { scrollBehavior, useReveal } from "../hooks";
 import NotFound from "./NotFound";
 import { track } from "../analytics";
 import { DepositBox } from "../widgets";
+import { bookingApiEnabled, saveBooking } from "../bookingApi";
 
 const STEPS = ["Your stay", "Choose room", "Guest details"];
 
-const newBookingRef = () => `HOH-${Date.now().toString(36).slice(-6).toUpperCase()}`;
+const newBookingRef = () => {
+  const time = Date.now().toString(36).slice(-6);
+  const rand = Math.random().toString(36).slice(2, 4).padEnd(2, "0");
+  return `HOH-${time}${rand}`.toUpperCase();
+};
 
 export default function BookingPage({ categoryId }) {
   const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
@@ -28,9 +33,10 @@ export default function BookingPage({ categoryId }) {
     return Math.max(1, Math.min(Math.ceil(total / preset.guests), preset.rooms.length, 3));
   });
   const [roomId, setRoomId] = useState(preset?.id || "");
-  const [guest, setGuest] = useState({ name: "", phone: "", email: "", request: "" });
+  const [guest, setGuest] = useState({ name: "", phone: "", email: "", request: "", website: "" });
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(null);
+  const [saveState, setSaveState] = useState(bookingApiEnabled ? "saving" : "off");
   useReveal([step, confirmed]);
 
   if (categoryId && !preset) {
@@ -81,6 +87,16 @@ export default function BookingPage({ categoryId }) {
     window.open(link, "_blank", "noopener");
     track("Booking request", { room: room.name, nights, rooms });
     setConfirmed({ ref, link });
+
+    // Save the request on our server too, so it reaches the team even if WhatsApp isn't sent.
+    if (bookingApiEnabled) {
+      setSaveState("saving");
+      saveBooking({
+        ref, roomId: room.id, checkIn, checkOut, adults, children, rooms,
+        name: guest.name, phone: guest.phone, email: guest.email, request: guest.request,
+        website: guest.website,
+      }).then((r) => setSaveState(r.ok ? "saved" : "failed"));
+    }
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
@@ -123,6 +139,13 @@ export default function BookingPage({ categoryId }) {
             Please press <strong>Send</strong> in WhatsApp — your booking reaches us only once the message is sent.
             Our team will reply on WhatsApp to confirm availability.
           </p>
+          {saveState !== "off" && (
+            <p className={`save-status is-${saveState}`} role="status">
+              {saveState === "saving" && "Saving your request…"}
+              {saveState === "saved" && <><Icon name="check" size={16} stroke={2} /> Your request is saved and our team has been notified.</>}
+              {saveState === "failed" && "We couldn't save your request online — please make sure you send it in WhatsApp."}
+            </p>
+          )}
 
           <div className="confirm-card">
             <div className="confirm-ref"><small>Request reference</small><strong>{confirmed.ref}</strong></div>
@@ -270,6 +293,11 @@ export default function BookingPage({ categoryId }) {
                 <label className="input input-wide">
                   <span>Special requests</span>
                   <textarea rows={3} placeholder="Arrival time, dietary needs, anniversaries…" {...field("request")} />
+                </label>
+                {/* Spam trap: hidden from people, often filled in by bots */}
+                <label className="hp-field" aria-hidden="true">
+                  Website
+                  <input type="text" tabIndex={-1} autoComplete="off" {...field("website")} />
                 </label>
               </div>
               {error && <p className="form-error" role="alert">{error}</p>}

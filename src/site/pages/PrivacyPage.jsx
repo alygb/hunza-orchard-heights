@@ -48,12 +48,16 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2>How booking requests are sent</h2>
+          <h2>How booking requests are sent and stored</h2>
           <p>
-            The booking form on this website does not store your details. When you press
-            “Send request on WhatsApp”, the form opens WhatsApp on your device with a message already
-            written, and nothing is sent until you press Send yourself. That message is then handled by
+            When you press “Send request on WhatsApp”, the details you entered are saved securely in our booking
+            system (hosted by Supabase) so our team is notified straight away, and WhatsApp opens with the same
+            details already written. The WhatsApp message is only sent if you press Send, and is then handled by
             WhatsApp (Meta) under <a href="https://www.whatsapp.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">WhatsApp's privacy policy</a>.
+          </p>
+          <p>
+            Only our team can see saved requests. We use an email service (Resend) to send our team a notification
+            of each new request.
           </p>
         </section>
 

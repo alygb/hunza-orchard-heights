@@ -4,6 +4,8 @@
    Edit this file to change content across the whole site.
 ===================================================== */
 
+import RATES from "../../supabase/functions/_shared/rates.json";
+
 export const HOTEL = {
   name: "Hunza Orchard Heights",
   short: "Orchard Heights",
@@ -34,7 +36,8 @@ export const AMENITIES = [
 ];
 
 /* ---------- prices ----------
-   Room prices are per room, per night, in PKR. */
+   Room prices (per room, per night, PKR) and the deposit % live in
+   supabase/functions/_shared/rates.json — shared with the booking server. */
 export const PRICE_INCLUDES = "Breakfast & taxes included";
 
 // TODO: update now and then — used only for the approximate US$ price shown to foreign guests.
@@ -51,7 +54,7 @@ export const CATEGORIES = [
     floor: 5,
     floorLabel: "5th Floor",
     rooms: ["501", "502", "503"],
-    price: 30000,
+    price: RATES.rooms["deluxe-mountain-view"].price,
     guests: 2,
     image: "/images/deluxe-mountain-view.webp",
     views: ["Rakaposhi View", "Golden Peak View", "Indus River View"],
@@ -65,7 +68,7 @@ export const CATEGORIES = [
     floor: 4,
     floorLabel: "4th Floor",
     rooms: ["401", "402", "403"],
-    price: 26000,
+    price: RATES.rooms["deluxe-plus"].price,
     guests: 2,
     image: "/images/deluxe-plus.webp",
     views: ["Rakaposhi View", "Golden Peak View"],
@@ -79,14 +82,14 @@ export const CATEGORIES = [
     floor: 3,
     floorLabel: "3rd Floor",
     rooms: ["301", "302"],
-    price: 22000,
+    price: RATES.rooms["infinity-mountain-view"].price,
     guests: 2,
     image: "/images/infinity-mountain-view.webp",
     views: ["Mountain View", "Rakaposhi View", "Golden Peak View"],
   },
   {
     id: "royal-suite",
-    // TODO: price needs correcting — it is currently lower than Deluxe Plus.
+    // TODO: price needs correcting (it is lower than Deluxe Plus) — change it in supabase/functions/_shared/rates.json
     aliases: ["royal-suite-view"],
     name: "Royal Suite",
     tagline: "Room to unwind.",
@@ -95,7 +98,7 @@ export const CATEGORIES = [
     floor: 2,
     floorLabel: "1st & 2nd Floor",
     rooms: ["103", "203"],
-    price: 24000,
+    price: RATES.rooms["royal-suite"].price,
     guests: 2,
     image: "/images/royal-suite.webp",
     views: ["Mountain View", "Golden Peak View"],
@@ -109,7 +112,7 @@ export const CATEGORIES = [
     floor: 1,
     floorLabel: "1st & 2nd Floor",
     rooms: ["104", "105", "204", "205"],
-    price: 20000,
+    price: RATES.rooms["family-room"].price,
     guests: 4,
     image: "/images/family-room.webp",
     views: ["Mountain View", "Golden Peak View"],
@@ -123,7 +126,7 @@ export const CATEGORIES = [
     floor: 1,
     floorLabel: "1st & 2nd Floor",
     rooms: ["101", "102", "201", "202"],
-    price: 18000,
+    price: RATES.rooms["standard-room"].price,
     guests: 2,
     image: "/images/standard-room.webp",
     views: ["Partial Rakaposhi View"],
@@ -463,7 +466,7 @@ export const formatUSD = (pkr) => `≈ US$${Math.round(pkr / PKR_PER_USD).toLoca
 ===================================================== */
 
 export const DEPOSIT = {
-  percent: 50,
+  percent: RATES.depositPercent,
   bank: { bank: "", accountTitle: "", accountNumber: "", iban: "" },
   jazzcash: { accountTitle: "", number: "" },
   easypaisa: { accountTitle: "", number: "" },

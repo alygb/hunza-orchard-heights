@@ -1,0 +1,12 @@
+{
+  "_comment": "Room prices (PKR per room per night, breakfast & taxes included) and deposit. Used by BOTH the website and the booking server, so change prices only here. After changing, rebuild the site AND redeploy the function (see BACKEND.md).",
+  "depositPercent": 50,
+  "rooms": {
+    "deluxe-mountain-view": { "name": "Deluxe Mountain View", "price": 30000, "guests": 2, "units": 3 },
+    "deluxe-plus": { "name": "Deluxe Plus", "price": 26000, "guests": 2, "units": 3 },
+    "infinity-mountain-view": { "name": "Infinity Mountain View", "price": 22000, "guests": 2, "units": 2 },
+    "royal-suite": { "name": "Royal Suite", "price": 24000, "guests": 2, "units": 2 },
+    "family-room": { "name": "Family Room", "price": 20000, "guests": 4, "units": 4 },
+    "standard-room": { "name": "Standard Room", "price": 18000, "guests": 2, "units": 4 }
+  }
+}

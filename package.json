@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "api:test": "npx --yes deno@2 test --no-lock supabase/functions/_shared/booking.test.ts",
+    "api:deploy": "supabase functions deploy create-booking",
+    "db:push": "supabase db push"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -22,6 +25,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "supabase": "^3.4.0",
     "vite": "^8.2.0"
   }
 }

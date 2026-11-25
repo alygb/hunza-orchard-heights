@@ -60,6 +60,7 @@ fs.writeFileSync(
   `User-agent: *
 Allow: /
 Disallow: /booking/
+Disallow: /admin
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `

@@ -11,8 +11,11 @@
    VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY at build time.
 ===================================================== */
 
-const URL = import.meta.env.VITE_SUPABASE_URL || "https://vpzwzzwpwhpabbttzsbw.supabase.co";
-const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_YKI8S2UaNNyDvPU9fyEXqw_Fi-UFbwW";
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://vpzwzzwpwhpabbttzsbw.supabase.co";
+export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_YKI8S2UaNNyDvPU9fyEXqw_Fi-UFbwW";
+
+const URL = SUPABASE_URL;
+const KEY = SUPABASE_KEY;
 
 export const bookingApiEnabled = Boolean(URL && KEY);
 

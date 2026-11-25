@@ -1,0 +1,156 @@
+import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "../site/bookingApi";
+import { CATEGORIES, HOTEL, addDays, formatPKR, nightsBetween } from "../site/data";
+import RATES from "../../supabase/functions/_shared/rates.json";
+
+/* =====================================================
+   ADMIN — shared helpers
+===================================================== */
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: "hoh-admin-auth" },
+});
+
+/* ---------- rooms ---------- */
+
+export const ALL_ROOMS = CATEGORIES.flatMap((c) =>
+  c.rooms.map((number) => ({ number, categoryId: c.id, categoryName: c.name }))
+);
+export const TOTAL_ROOMS = ALL_ROOMS.length;
+export const categoryName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
+
+/* ---------- statuses ---------- */
+
+export const STATUS = {
+  new: { label: "New request", tone: "amber" },
+  confirmed: { label: "Confirmed", tone: "blue" },
+  deposit_paid: { label: "Deposit paid", tone: "green" },
+  checked_in: { label: "Checked in", tone: "pine" },
+  checked_out: { label: "Checked out", tone: "grey" },
+  cancelled: { label: "Cancelled", tone: "red" },
+  declined: { label: "Declined", tone: "red" },
+};
+export const STATUS_KEYS = Object.keys(STATUS);
+
+/* Bookings that hold a room (new requests hold one tentatively) */
+export const OCCUPYING = new Set(["confirmed", "deposit_paid", "checked_in"]);
+export const HOLDING = new Set(["new", ...OCCUPYING]);
+
+export const SOURCES = {
+  website: "Website",
+  phone: "Phone",
+  whatsapp: "WhatsApp",
+  walk_in: "Walk-in",
+  email: "Email",
+  ota: "Booking site (OTA)",
+};
+
+/* ---------- dates ---------- */
+
+/* Today's date in Pakistan (UTC+5), as YYYY-MM-DD */
+export const todayPK = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
+
+export { addDays, nightsBetween };
+
+export const shortDate = (iso) =>
+  iso
+    ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+    : "—";
+
+export const dayLabel = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+
+export const dateTime = (ts) =>
+  new Date(ts).toLocaleString("en-GB", {
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi",
+  });
+
+/* Do two stays overlap? (check-out day is free for the next guest) */
+export const overlaps = (a, b) => a.check_in < b.check_out && b.check_in < a.check_out;
+
+/* Is the booking in the hotel on the night of `date`? */
+export const coversNight = (b, date) => b.check_in <= date && date < b.check_out;
+
+/* ---------- money ---------- */
+
+export const pkr = formatPKR;
+export const DEPOSIT_PERCENT = RATES.depositPercent;
+export const priceFor = (roomId, nights, rooms) => (RATES.rooms[roomId]?.price ?? 0) * nights * rooms;
+export const depositFor = (total) => Math.round((total * DEPOSIT_PERCENT) / 100);
+export const balanceDue = (b) => Math.max(0, (b.total_pkr ?? 0) - (b.paid_pkr ?? 0));
+
+/* ---------- references ---------- */
+
+export const newRef = () => {
+  const time = Date.now().toString(36).slice(-6);
+  const rand = Math.random().toString(36).slice(2, 4).padEnd(2, "0");
+  return `HOH-${time}${rand}`.toUpperCase();
+};
+
+/* ---------- room conflicts ---------- */
+
+/* Other active bookings that already use one of these rooms on overlapping dates */
+export function roomConflicts(booking, roomNumbers, all) {
+  const out = [];
+  for (const room of roomNumbers) {
+    for (const other of all) {
+      if (other.id === booking.id || !HOLDING.has(other.status)) continue;
+      if (other.room_numbers?.includes(room) && overlaps(other, booking)) out.push({ room, other });
+    }
+  }
+  return out;
+}
+
+/* ---------- contacting guests ---------- */
+
+export function waNumber(phone = "") {
+  let d = phone.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = `92${d.slice(1)}`;
+  return d;
+}
+
+export const guestWhatsApp = (phone, text = "") =>
+  `https://wa.me/${waNumber(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+
+const firstName = (name = "") => name.trim().split(/\s+/)[0] || "there";
+
+export function guestMessages(b) {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const payLink = `${origin}/pay?ref=${encodeURIComponent(b.ref)}&total=${b.total_pkr}`;
+  const stay = `${categoryName(b.room_id)} × ${b.rooms}, ${shortDate(b.check_in)} – ${shortDate(b.check_out)} (${b.nights} night${b.nights > 1 ? "s" : ""})`;
+  return [
+    {
+      id: "confirm",
+      label: "Room available · ask for deposit",
+      text:
+        `Assalam-o-Alaikum ${firstName(b.guest_name)}, thank you for choosing ${HOTEL.name}.\n\n` +
+        `Good news — your room is available:\n${stay}\nTotal: ${pkr(b.total_pkr)} (breakfast & taxes included)\n\n` +
+        `To confirm, please pay the ${DEPOSIT_PERCENT}% deposit of ${pkr(b.deposit_pkr)} with reference ${b.ref}:\n${payLink}\n\n` +
+        `Then send us a screenshot here. Thank you!`,
+    },
+    {
+      id: "reminder",
+      label: "Deposit reminder",
+      text:
+        `Assalam-o-Alaikum ${firstName(b.guest_name)}, a gentle reminder about your booking ${b.ref} (${stay}). ` +
+        `We're holding the room for you — please pay the deposit of ${pkr(Math.max(0, b.deposit_pkr - b.paid_pkr))} to confirm it:\n${payLink}`,
+    },
+    {
+      id: "confirmed",
+      label: "Booking confirmed",
+      text:
+        `Assalam-o-Alaikum ${firstName(b.guest_name)}, we've received your payment — your booking ${b.ref} is confirmed!\n\n` +
+        `${stay}\nCheck-in from 2:00 PM, check-out by 12:00 noon.\nBalance due on arrival: ${pkr(balanceDue(b))}\n\n` +
+        `We look forward to welcoming you to Hunza.`,
+    },
+    {
+      id: "unavailable",
+      label: "Sorry, not available",
+      text:
+        `Assalam-o-Alaikum ${firstName(b.guest_name)}, thank you for your request ${b.ref}. ` +
+        `Unfortunately ${categoryName(b.room_id)} isn't available for ${shortDate(b.check_in)} – ${shortDate(b.check_out)}. ` +
+        `Would you like us to suggest another room or different dates?`,
+    },
+  ];
+}

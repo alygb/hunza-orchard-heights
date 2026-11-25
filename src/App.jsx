@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import "./site/site.css";
 import Home from "./site/pages/Home";
 import RoomsPage from "./site/pages/RoomsPage";
@@ -9,6 +9,9 @@ import NotFound from "./site/pages/NotFound";
 import PrivacyPage from "./site/pages/PrivacyPage";
 import FaqPage from "./site/pages/FaqPage";
 import PayPage from "./site/pages/PayPage";
+
+// The staff dashboard is only downloaded when someone opens /admin
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 import { applyMeta } from "./site/seo";
 
 /* Simple path-based router:
@@ -21,6 +24,7 @@ import { applyMeta } from "./site/seo";
    /privacy             → privacy policy
    /faq                 → questions & answers
    /pay                 → deposit payment details
+   /admin/...           → staff dashboard (loaded on demand)
 */
 /* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
 function App({ url }) {
@@ -29,6 +33,13 @@ function App({ url }) {
 
   useEffect(() => applyMeta(path), [path]);
 
+  if (section === "admin") {
+    return (
+      <Suspense fallback={<div style={{ padding: 40, fontFamily: "system-ui" }}>Loading dashboard…</div>}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
   if (path === "/") return <Home />;
   if (section === "rooms" && !id) return <RoomsPage />;
   if (section === "rooms") {

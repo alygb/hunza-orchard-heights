@@ -13,6 +13,7 @@ import Rooms from "./Rooms";
 import Pricing from "./Pricing";
 import Customers from "./Customers";
 import Reports from "./Reports";
+import RoomStatus from "./RoomStatus";
 import BookingDrawer from "./BookingDrawer";
 
 /* =====================================================
@@ -22,10 +23,11 @@ import BookingDrawer from "./BookingDrawer";
 const NAV = [
   { path: "/admin", label: "Overview", icon: "sun" },
   { path: "/admin/bookings", label: "Bookings", icon: "layers" },
+  { path: "/admin/room-status", label: "Room status", icon: "door" },
   { path: "/admin/calendar", label: "Calendar", icon: "calendar" },
   { path: "/admin/new", label: "Add booking", icon: "plus" },
   { path: "/admin/customers", label: "Customers", icon: "users" },
-  { path: "/admin/rooms", label: "Rooms", icon: "door" },
+  { path: "/admin/rooms", label: "Rooms", icon: "bath" },
   { path: "/admin/pricing", label: "Pricing", icon: "gift" },
   { path: "/admin/reports", label: "Reports", icon: "mountain" },
   { path: "/admin/website", label: "Website", icon: "eye" },
@@ -245,6 +247,7 @@ export default function AdminApp() {
   const filter = new URLSearchParams(window.location.search).get("f") || undefined;
   let page;
   if (path === "/admin/bookings") page = <Bookings bookings={bookings} onOpen={setOpenId} go={go} initialFilter={filter} onQuick={saveBooking} />;
+  else if (path === "/admin/room-status") page = <RoomStatus bookings={bookings} onOpen={setOpenId} go={go} />;
   else if (path === "/admin/customers") page = <Customers bookings={bookings} onOpen={setOpenId} />;
   else if (path === "/admin/rooms") page = <Rooms bookings={bookings} />;
   else if (path === "/admin/pricing") page = <Pricing />;

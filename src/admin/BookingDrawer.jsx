@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../site/ui";
 import {
-  SOURCES, STATUS, STATUS_KEYS, activeTypes, allRooms,
+  SOURCES, STATUS, STATUS_KEYS, activeTypes,
   balanceDue, categoryName, dateTime, depositFor, depositPercent, guestMessages, guestWhatsApp,
-  nightsBetween, pkr, priceFor, roomConflicts, shortDate,
+  nightsBetween, pkr, priceFor, shortDate,
 } from "./lib";
 import { StatusBadge } from "./ui";
+import RoomPicker from "./RoomPicker";
 
 /* Fields staff can edit in this panel */
 const FIELDS = [
@@ -36,7 +37,6 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
   const [form, setForm] = useState(() => ({ ...booking }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [showAllRooms, setShowAllRooms] = useState(false);
   const panel = useRef(null);
 
   /* Esc closes; focus the panel when it opens */
@@ -49,13 +49,9 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const nights = nightsBetween(form.check_in, form.check_out);
-  const conflicts = useMemo(() => roomConflicts(form, form.room_numbers ?? [], all), [form, all]);
   const step = nextStep(booking);
   const changed = FIELDS.some((k) => JSON.stringify(form[k] ?? null) !== JSON.stringify(booking[k] ?? null));
 
-  const roomsToShow = showAllRooms ? allRooms() : allRooms().filter((r) => r.categoryId === form.room_id);
-  const toggleRoom = (n) =>
-    set("room_numbers", form.room_numbers.includes(n) ? form.room_numbers.filter((x) => x !== n) : [...form.room_numbers, n].sort());
 
   const recalc = () => {
     const total = priceFor(form.room_id, form.check_in, form.check_out, form.rooms);
@@ -179,38 +175,17 @@ export default function BookingDrawer({ booking, all, onClose, onSave }) {
 
         {/* ---- room numbers ---- */}
         <section className="adm-section">
-          <div className="adm-section-row">
-            <h3>Room numbers</h3>
-            <label className="adm-check">
-              <input type="checkbox" checked={showAllRooms} onChange={(e) => setShowAllRooms(e.target.checked)} /> Show all rooms
-            </label>
-          </div>
-          <div className="adm-chips">
-            {roomsToShow.map((r) => {
-              const on = form.room_numbers.includes(r.number);
-              const clash = conflicts.some((c) => c.room === r.number);
-              return (
-                <button
-                  type="button"
-                  key={r.number}
-                  className={`adm-chip ${on ? "is-on" : ""} ${clash ? "is-clash" : ""} ${r.outOfService ? "is-oos" : ""}`}
-                  aria-pressed={on}
-                  title={r.outOfService ? `${r.categoryName} — out of service` : r.categoryName}
-                  onClick={() => toggleRoom(r.number)}
-                >
-                  {r.number}
-                </button>
-              );
-            })}
-          </div>
-          {form.room_numbers.length > 0 && form.room_numbers.length !== form.rooms && (
-            <p className="adm-warn">{form.room_numbers.length} room number(s) assigned for {form.rooms} room(s).</p>
-          )}
-          {conflicts.map((c) => (
-            <p className="adm-warn" key={c.room + c.other.id}>
-              Room {c.room} is already booked by {c.other.guest_name} ({shortDate(c.other.check_in)} – {shortDate(c.other.check_out)}).
-            </p>
-          ))}
+          <h3>Room numbers</h3>
+          <RoomPicker
+            roomTypeId={form.room_id}
+            checkIn={form.check_in}
+            checkOut={form.check_out}
+            needed={form.rooms}
+            selected={form.room_numbers}
+            onChange={(v) => set("room_numbers", v)}
+            bookings={all}
+            excludeId={booking.id}
+          />
         </section>
 
         {/* ---- money ---- */}

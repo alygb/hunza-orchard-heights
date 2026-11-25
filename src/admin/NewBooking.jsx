@@ -1,29 +1,36 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CATEGORIES } from "../site/data";
+import RoomPicker from "./RoomPicker";
 import {
-  SOURCES, STATUS, allRooms,
-  addDays, categoryName, depositFor, depositPercent, newRef, nightsBetween, pkr, priceFor, roomConflicts, todayPK,
+  SOURCES, STATUS,
+  addDays, categoryName, depositFor, depositPercent, newRef, nightsBetween, pkr, priceFor, todayPK,
 } from "./lib";
+
+const BLANK = {
+  source: "phone",
+  status: "confirmed",
+  rooms: 1,
+  adults: 2,
+  children: 0,
+  guest_name: "",
+  guest_phone: "",
+  guest_email: "",
+  special_request: "",
+  staff_notes: "",
+  room_numbers: [],
+  paid_pkr: 0,
+  total_override: "",
+};
 
 export default function NewBooking({ bookings, onCreate, go }) {
   const today = todayPK();
-  const [f, setF] = useState({
-    source: "phone",
-    status: "confirmed",
-    room_id: CATEGORIES[0].id,
-    rooms: 1,
-    check_in: today,
-    check_out: addDays(today, 1),
-    adults: 2,
-    children: 0,
-    guest_name: "",
-    guest_phone: "",
-    guest_email: "",
-    special_request: "",
-    staff_notes: "",
-    room_numbers: [],
-    paid_pkr: 0,
-    total_override: "",
+  const [f, setF] = useState(() => {
+    // pre-filled when started from Room status (?type=&room=&in=&out=)
+    const q = new URLSearchParams(window.location.search);
+    const type = CATEGORIES.some((c) => c.id === q.get("type")) ? q.get("type") : CATEGORIES[0].id;
+    const ci = /^\d{4}-\d{2}-\d{2}$/.test(q.get("in") ?? "") && q.get("in") >= today ? q.get("in") : today;
+    const co = /^\d{4}-\d{2}-\d{2}$/.test(q.get("out") ?? "") && q.get("out") > ci ? q.get("out") : addDays(ci, 1);
+    return { ...BLANK, room_id: type, check_in: ci, check_out: co, room_numbers: q.get("room") ? [q.get("room")] : [] };
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -32,11 +39,6 @@ export default function NewBooking({ bookings, onCreate, go }) {
   const nights = nightsBetween(f.check_in, f.check_out);
   const autoTotal = nights > 0 ? priceFor(f.room_id, f.check_in, f.check_out, f.rooms) : 0;
   const total = f.total_override === "" ? autoTotal : Number(f.total_override);
-  const conflicts = useMemo(
-    () => roomConflicts({ id: -1, check_in: f.check_in, check_out: f.check_out }, f.room_numbers, bookings),
-    [f.check_in, f.check_out, f.room_numbers, bookings]
-  );
-  const catRooms = allRooms().filter((r) => r.categoryId === f.room_id && !r.outOfService);
 
   async function submit(e) {
     e.preventDefault();
@@ -134,25 +136,15 @@ export default function NewBooking({ bookings, onCreate, go }) {
           </div>
 
           <p className="adm-label">Room numbers (optional)</p>
-          <div className="adm-chips">
-            {catRooms.map((r) => {
-              const on = f.room_numbers.includes(r.number);
-              return (
-                <button
-                  type="button"
-                  key={r.number}
-                  aria-pressed={on}
-                  className={`adm-chip ${on ? "is-on" : ""} ${conflicts.some((c) => c.room === r.number) ? "is-clash" : ""}`}
-                  onClick={() => set("room_numbers", on ? f.room_numbers.filter((n) => n !== r.number) : [...f.room_numbers, r.number].sort())}
-                >
-                  {r.number}
-                </button>
-              );
-            })}
-          </div>
-          {conflicts.map((c) => (
-            <p className="adm-warn" key={c.room + c.other.id}>Room {c.room} is already booked by {c.other.guest_name} for overlapping dates.</p>
-          ))}
+          <RoomPicker
+            roomTypeId={f.room_id}
+            checkIn={f.check_in}
+            checkOut={f.check_out}
+            needed={f.rooms}
+            selected={f.room_numbers}
+            onChange={(v) => set("room_numbers", v)}
+            bookings={bookings}
+          />
         </section>
 
         <section className="adm-section">

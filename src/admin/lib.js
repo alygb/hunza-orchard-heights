@@ -111,6 +111,27 @@ export function roomConflicts(booking, roomNumbers, all) {
   return out;
 }
 
+/* ---------- room status for a date range ---------- */
+
+/* Bookings (other than `excludeId`) that already have this room on overlapping dates */
+export function roomBusyWith(number, checkIn, checkOut, bookings, excludeId) {
+  if (!checkIn || !checkOut || checkOut <= checkIn) return [];
+  const stay = { check_in: checkIn, check_out: checkOut };
+  return bookings.filter(
+    (b) => b.id !== excludeId && HOLDING.has(b.status) && b.room_numbers?.includes(number) && overlaps(b, stay)
+  );
+}
+
+export function roomState(room, checkIn, checkOut, bookings, excludeId) {
+  if (room.outOfService) return { kind: "oos", label: "Out of service" };
+  const busy = roomBusyWith(room.number, checkIn, checkOut, bookings, excludeId);
+  if (busy.length) {
+    const b = busy[0];
+    return { kind: "busy", label: `${b.guest_name.split(" ")[0]} · ${shortDate(b.check_in)}–${shortDate(b.check_out)}`, booking: b };
+  }
+  return { kind: "free", label: "Free" };
+}
+
 /* ---------- contacting guests ---------- */
 
 export function waNumber(phone = "") {

@@ -15,6 +15,20 @@ function busyKind(b, from) {
   return { kind: "booked", label: b.check_in === from ? "Arriving" : "Booked" };
 }
 
+/* Room-type summary with a bar showing how many rooms are taken */
+function TypePill({ active, name, free, total, waiting = 0, onClick }) {
+  const taken = Math.max(0, total - free);
+  const left = free - waiting;
+  return (
+    <button type="button" className={`adm-type-pill ${active ? "is-active" : ""} ${left <= 0 ? "is-full" : ""}`} onClick={onClick} aria-pressed={active}>
+      <span className="tp-name">{name}</span>
+      <span className="tp-count"><strong>{free}</strong> of {total} free</span>
+      <span className="tp-bar" aria-hidden="true"><span style={{ width: `${total ? (taken / total) * 100 : 0}%` }} /></span>
+      {waiting > 0 && <span className="tp-wait">{waiting} waiting for a room</span>}
+    </button>
+  );
+}
+
 export default function RoomStatus({ bookings, onOpen, go }) {
   const today = todayPK();
   const [from, setFrom] = useState(today);
@@ -49,7 +63,6 @@ export default function RoomStatus({ bookings, onOpen, go }) {
       .sort((a, b) => a.check_in.localeCompare(b.check_in));
   }, [bookings, from, to, nights]);
 
-  const setNights = (n) => setTo(addDays(from, n));
 
   return (
     <div className="adm-page">
@@ -65,31 +78,52 @@ export default function RoomStatus({ bookings, onOpen, go }) {
         <label>To
           <input type="date" value={to} min={addDays(from, 1)} onChange={(e) => e.target.value && setTo(e.target.value)} />
         </label>
-        <div className="adm-quick-dates">
-          <button type="button" className="adm-btn adm-btn-sm" onClick={() => { setFrom(today); setTo(addDays(today, 1)); }}>Tonight</button>
-          <button type="button" className="adm-btn adm-btn-sm" onClick={() => { setFrom(addDays(today, 1)); setTo(addDays(today, 2)); }}>Tomorrow</button>
-          <button type="button" className="adm-btn adm-btn-sm" onClick={() => setNights(2)}>2 nights</button>
-          <button type="button" className="adm-btn adm-btn-sm" onClick={() => setNights(3)}>3 nights</button>
-          <button type="button" className="adm-btn adm-btn-sm" onClick={() => setNights(7)}>1 week</button>
+        <div className="adm-segmented" role="group" aria-label="Quick dates">
+          {[
+            ["Tonight", today, 1],
+            ["Tomorrow", addDays(today, 1), 1],
+            ["2 nights", from, 2],
+            ["3 nights", from, 3],
+            ["1 week", from, 7],
+          ].map(([label, start, n]) => {
+            const current =
+              nights === 1 && from === today ? "Tonight"
+                : nights === 1 && from === addDays(today, 1) ? "Tomorrow"
+                  : { 2: "2 nights", 3: "3 nights", 7: "1 week" }[nights];
+            const active = label === current;
+            return (
+              <button key={label} type="button" className={active ? "is-active" : ""} aria-pressed={active} onClick={() => { setFrom(start); setTo(addDays(start, n)); }}>
+                {label}
+              </button>
+            );
+          })}
         </div>
         <p className="adm-muted">{nights > 0 ? `${nights} night${nights > 1 ? "s" : ""}: ${shortDate(from)} → ${shortDate(to)} (check-out day)` : "Check the dates"}</p>
       </div>
 
       {/* summary per room type */}
       <div className="adm-type-summary">
-        <button type="button" className={`adm-type-pill ${type === "all" ? "is-active" : ""}`} onClick={() => setType("all")}>
-          <strong>All rooms</strong>
-          <span>{rooms.filter((r) => r.kind === "free").length} of {rooms.filter((r) => r.kind !== "oos").length} free</span>
-        </button>
+        <TypePill
+          active={type === "all"}
+          name="All rooms"
+          free={rooms.filter((r) => r.kind === "free").length}
+          total={rooms.filter((r) => r.kind !== "oos").length}
+          onClick={() => setType("all")}
+        />
         {types.map((t) => {
           const mine = rooms.filter((r) => r.categoryId === t.id);
           const free = mine.filter((r) => r.kind === "free").length;
           const waiting = unassigned.filter((b) => b.room_id === t.id).reduce((n, b) => n + b.rooms - (b.room_numbers?.length ?? 0), 0);
           return (
-            <button type="button" key={t.id} className={`adm-type-pill ${type === t.id ? "is-active" : ""} ${free - waiting <= 0 ? "is-full" : ""}`} onClick={() => setType(t.id)}>
-              <strong>{t.name}</strong>
-              <span>{free} of {mine.filter((r) => r.kind !== "oos").length} free{waiting ? ` · ${waiting} waiting for a room` : ""}</span>
-            </button>
+            <TypePill
+              key={t.id}
+              active={type === t.id}
+              name={t.name}
+              free={free}
+              total={mine.filter((r) => r.kind !== "oos").length}
+              waiting={waiting}
+              onClick={() => setType(t.id)}
+            />
           );
         })}
       </div>
@@ -100,13 +134,11 @@ export default function RoomStatus({ bookings, onOpen, go }) {
             <button key={k} type="button" role="tab" aria-selected={show === k} className={show === k ? "is-active" : ""} onClick={() => setShow(k)}>{l}</button>
           ))}
         </div>
-        <div className="adm-legend">
-          <span className="rs-free">Free</span>
-          <span className="rs-booked">Booked</span>
-          <span className="rs-occupied">Occupied</span>
-          <span className="rs-request">Request</span>
-          <span className="rs-oos">Out of service</span>
-        </div>
+        <ul className="adm-dot-legend" aria-label="Colour key">
+          {[["free", "Free"], ["booked", "Booked"], ["occupied", "Occupied"], ["request", "Request"], ["oos", "Out of service"]].map(([k, l]) => (
+            <li key={k} className={`rs-${k}`}><i aria-hidden="true" />{l}</li>
+          ))}
+        </ul>
       </div>
 
       {nights < 1 ? <Empty>Choose a check-out date after the check-in date.</Empty> : (
@@ -129,20 +161,27 @@ export default function RoomStatus({ bookings, onOpen, go }) {
                     }
                     disabled={r.kind === "oos"}
                   >
-                    <span className="adm-room-no">{r.number}</span>
-                    <span className="adm-room-state">{r.label}</span>
+                    <span className="rc-top">
+                      <span className="rc-no">{r.number}</span>
+                      <span className="rc-pill"><i aria-hidden="true" />{r.label}</span>
+                    </span>
                     {r.booking ? (
-                      <>
-                        <span className="adm-room-guest">{r.booking.guest_name}</span>
-                        <span className="adm-room-dates">
-                          {shortDate(r.booking.check_in)} → {shortDate(r.booking.check_out)}
-                          {r.partial ? " · free part of the time" : ""}
-                          {r.others ? ` · +${r.others} more` : ""}
-                        </span>
-                      </>
+                      <span className="rc-body">
+                        <span className="rc-guest">{r.booking.guest_name}</span>
+                        <span className="rc-dates"><Icon name="calendar" size={13} /> {shortDate(r.booking.check_in)} → {shortDate(r.booking.check_out)}</span>
+                        {(r.partial || r.others > 0) && (
+                          <span className="rc-note">{r.partial ? "Free part of the time" : ""}{r.partial && r.others ? " · " : ""}{r.others ? `+${r.others} more booking${r.others > 1 ? "s" : ""}` : ""}</span>
+                        )}
+                      </span>
                     ) : r.kind === "free" ? (
-                      <span className="adm-room-dates"><Icon name="plus" size={12} /> Book this room</span>
-                    ) : null}
+                      <span className="rc-body"><span className="rc-sub">Available for these dates</span></span>
+                    ) : (
+                      <span className="rc-body"><span className="rc-sub">Under maintenance</span></span>
+                    )}
+                    <span className="rc-foot">
+                      {r.kind === "free" ? <>Book this room <Icon name="arrow" size={14} /></>
+                        : r.booking ? <>Open booking <Icon name="arrow" size={14} /></> : null}
+                    </span>
                   </button>
                 ))}
               </div>

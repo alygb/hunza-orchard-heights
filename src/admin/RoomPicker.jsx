@@ -63,14 +63,20 @@ export default function RoomPicker({ roomTypeId, checkIn, checkOut, needed, sele
               title={st.kind === "busy" ? `Booked by ${st.booking.guest_name}, ${shortDate(st.booking.check_in)} – ${shortDate(st.booking.check_out)}` : `${r.categoryName} — ${st.label}`}
               onClick={() => toggle(r.number)}
             >
-              <strong>{r.number}{on && <Icon name="check" size={13} stroke={2.4} />}</strong>
-              <small>{on && st.kind === "free" ? "Assigned" : st.label}</small>
+              <strong>{r.number}</strong>
+              <small><i aria-hidden="true" />{on && st.kind === "free" ? "Assigned" : st.label}</small>
+              {on && <span className="rp-check" aria-hidden="true"><Icon name="check" size={12} stroke={2.6} /></span>}
               {showAll && r.categoryId !== roomTypeId && <em>{r.categoryName}</em>}
             </button>
           );
         })}
       </div>
 
+      {datesOk && free.length === 0 && !showAll && (
+        <p className="adm-warn">
+          No free {categoryName(roomTypeId)} rooms for these dates. Tick <strong>All room types</strong> to offer the guest a different room (an upgrade), or change the dates.
+        </p>
+      )}
       {selected.length > 0 && selected.length !== needed && (
         <p className="adm-warn">{selected.length} room number{selected.length > 1 ? "s" : ""} assigned for {needed} room{needed > 1 ? "s" : ""}.</p>
       )}

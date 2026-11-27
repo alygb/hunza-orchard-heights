@@ -14,7 +14,7 @@ const ssr = path.join(root, "dist-ssr");
 const { render, headTags, PRIVATE_ROUTES, ROUTES, SITE_URL, applyContent, contentUrl, rowsToContent, SUPABASE_KEY } =
   await import(pathToFileURL(path.join(ssr, "entry-server.js")).href);
 
-// Build the pages with the latest content edited in /admin → Website.
+// Build the pages with the latest website content stored in Supabase (table site_content).
 // If Supabase can't be reached, the defaults in data.js are used.
 try {
   const res = await fetch(contentUrl, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(10_000) });
@@ -71,7 +71,6 @@ fs.writeFileSync(
   `User-agent: *
 Allow: /
 Disallow: /booking/
-Disallow: /admin
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `

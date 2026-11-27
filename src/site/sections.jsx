@@ -18,8 +18,9 @@ function Stars({ value, size = 16 }) {
   );
 }
 
-/* Form guests use to send a review. Reviews are checked by staff
-   in /admin → Website → Reviews before they appear here. */
+/* Form guests use to send a review. Reviews are saved in the Supabase table
+   review_submissions and only appear here once added to the published
+   reviews (site_content 'reviews'). */
 function ReviewForm() {
   const [form, setForm] = useState({ name: "", from: "", stars: 0, text: "", website: "" });
   const [state, setState] = useState("idle"); // idle | sending | sent

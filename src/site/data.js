@@ -153,7 +153,7 @@ export const roomPhotos = (room) => [
 ];
 
 /* Every room type, including ones hidden from the website (old bookings still refer to them).
-   CATEGORIES (above) holds only the ones shown on the website. Both are updated from /admin → Rooms. */
+   CATEGORIES (above) holds only the ones shown on the website. Both can be updated from Supabase (site_content 'rooms'). */
 export const ROOM_TYPES = CATEGORIES.map((c) => c);
 for (const c of ROOM_TYPES) {
   c.active = true;
@@ -452,7 +452,7 @@ export const PACKAGES = [
    REVIEWS
    Only real reviews from real guests — copied from Google or
    TripAdvisor, or sent through the website's review form and
-   published by staff in /admin → Website → Reviews.
+   added to Supabase (site_content 'reviews') once checked.
    Example:
    { name: "Sara", from: "Lahore", date: "October 2026", source: "Google",
      text: "The view of Rakaposhi from our room was unforgettable..." },
@@ -629,7 +629,7 @@ Object.defineProperty(POLICIES.find((x) => x.title === "Payment").items, 0, {
 
 /* =====================================================
    CONTENT FROM THE DASHBOARD
-   Staff edit these in /admin → Website. They are stored in the
+   They are stored in the
    Supabase table site_content and applied on top of the defaults
    above — when the site loads (src/site/content.js) and when it is
    built (scripts/prerender.mjs). Anything never edited keeps the
@@ -755,7 +755,7 @@ export function currentContent() {
 }
 
 /* =====================================================
-   ROOM TYPES + SEASONAL PRICES (from /admin → Rooms / Pricing)
+   ROOM TYPES + SEASONAL PRICES (from Supabase site_content 'rooms' / 'seasons')
 ===================================================== */
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

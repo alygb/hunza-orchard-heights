@@ -81,15 +81,6 @@ export function getMeta(path) {
     };
   }
 
-  if (section === "admin") {
-    return {
-      title: `Admin · ${HOTEL.name}`,
-      description: "Staff dashboard.",
-      image: DEFAULT_IMAGE,
-      noindex: true,
-    };
-  }
-
   if (path === "/pay") {
     return {
       title: `Pay Your Deposit · ${HOTEL.name}`,

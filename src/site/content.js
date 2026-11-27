@@ -1,5 +1,5 @@
 /* =====================================================
-   Loads website content edited in /admin → Website
+   Loads website content stored in Supabase (table site_content)
    (Supabase table site_content) and applies it on top of
    the defaults in data.js.
 

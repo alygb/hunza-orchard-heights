@@ -37,7 +37,7 @@ export async function saveBooking(payload) {
 }
 
 /* Sends a guest review from the website form. It is stored in
-   review_submissions and only shown once staff publish it in /admin.
+   review_submissions and only shown once it is added to the published reviews.
    Returns { ok: true } or { ok: false, error } — never throws. */
 export async function sendReview({ name, from, stars, text }) {
   if (!bookingApiEnabled) return { ok: false, error: "disabled" };

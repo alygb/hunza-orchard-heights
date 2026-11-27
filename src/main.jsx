@@ -6,7 +6,7 @@ import { applyCachedContent, refreshContent } from './site/content'
 
 initAnalytics()
 
-// Content edited in /admin → Website: use the last copy right away,
+// Content stored in Supabase (site_content): use the last copy right away,
 // then re-render once the latest copy arrives (only if it changed).
 applyCachedContent()
 

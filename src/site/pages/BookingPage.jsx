@@ -1,12 +1,11 @@
 import { useState } from "react";
 import {
-  CATEGORIES, DEPOSIT, HOTEL, PRICE_INCLUDES, addDays, stayTotal, depositAmount, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
+  CATEGORIES, HOTEL, PRICE_INCLUDES, addDays, stayTotal, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
 import { Img, Icon, RoomCard, SiteNav } from "../ui";
 import { scrollBehavior, useReveal } from "../hooks";
 import NotFound from "./NotFound";
 import { track } from "../analytics";
-import { DepositBox } from "../widgets";
 import { bookingApiEnabled, saveBooking } from "../bookingApi";
 
 const STEPS = ["Your stay", "Choose room", "Your details", "Confirm"];
@@ -143,7 +142,6 @@ export default function BookingPage({ categoryId }) {
       `Check-out: ${prettyDate(checkOut)} (${nights} night${nights > 1 ? "s" : ""})`,
       `Guests: ${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`,
       `Estimated total: ${formatPKR(total)} (${PRICE_INCLUDES.toLowerCase()})`,
-      `Deposit to confirm (${DEPOSIT.percent}%): ${formatPKR(depositAmount(total))}`,
       ``,
       `Name: ${fullName}`,
       `From: ${fromPlace}`,
@@ -208,7 +206,6 @@ export default function BookingPage({ categoryId }) {
       <h3 className="confirm-sub">Price</h3>
       <dl>
         <div><dt>{nights} night{nights > 1 ? "s" : ""}{rooms > 1 ? ` × ${rooms} rooms` : ""}</dt><dd>{formatPKR(total)}</dd></div>
-        <div><dt>Deposit to confirm ({DEPOSIT.percent}%)</dt><dd>{formatPKR(depositAmount(total))}</dd></div>
         <div className="is-total"><dt>Estimated total</dt><dd>{formatPKR(total)} <small>{formatUSD(total)} · {PRICE_INCLUDES}</small></dd></div>
       </dl>
     </div>
@@ -235,8 +232,6 @@ export default function BookingPage({ categoryId }) {
           )}
 
           {details(confirmed.ref)}
-
-          <DepositBox total={total} reference={confirmed.ref} />
 
           <div className="btn-group">
             <a href="/" className="btn btn-primary">Back to home</a>
@@ -418,7 +413,7 @@ export default function BookingPage({ categoryId }) {
                 />
                 <span>
                   I have read and accept the <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> (check-in and
-                  check-out times, deposit and cancellation) and the <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>. *
+                  check-out times and cancellation) and the <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>. *
                 </span>
               </label>
               {error && <p className="form-error" role="alert">{error}</p>}
@@ -447,7 +442,7 @@ export default function BookingPage({ categoryId }) {
                   {sending ? "Confirming…" : <>Confirm reservation <Icon name="check" /></>}
                 </button>
               </div>
-              <p className="fine">No payment is taken now — once our team confirms your room, a {DEPOSIT.percent}% deposit secures it. You have accepted our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
+              <p className="fine">No payment is taken now. You have accepted our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
             </section>
           )}
         </main>

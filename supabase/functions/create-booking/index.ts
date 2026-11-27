@@ -122,10 +122,17 @@ async function sendGuestEmail(b: Booking, contactRow: unknown, paymentRow: unkno
   const hotelEmail = clean(contact.email);
   const percent = b.total_pkr ? Math.round((b.deposit_pkr / b.total_pkr) * 100) : 0;
 
-  const [prefLine, ...rest] = (b.special_request ?? "").split("\n");
-  const hasPref = prefLine.startsWith("Preferred contact:");
-  const preferred = hasPref ? prefLine.replace("Preferred contact:", "").trim() : "";
-  const requests = (hasPref ? rest.join("\n") : b.special_request ?? "").trim();
+  // The website puts "From: City, Country" and "Preferred contact: X" before the guest's own requests
+  const lines = (b.special_request ?? "").split("\n");
+  const take = (label: string) => {
+    if (!lines[0]?.startsWith(`${label}:`)) return "";
+    return lines.shift()!.slice(label.length + 1).trim();
+  };
+  const fromPlace = take("From");
+  const preferred = take("Preferred contact");
+  const requests = lines.join("\n").trim();
+  const [city, ...countryParts] = fromPlace.split(",");
+  const country = countryParts.join(",").trim();
 
   const section = (title: string, rows: [string, string][]) => `
     <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a95f27">${esc(title)}</h3>
@@ -164,12 +171,16 @@ async function sendGuestEmail(b: Booking, contactRow: unknown, paymentRow: unkno
         ["Guests", `${b.adults} adult${b.adults > 1 ? "s" : ""}${b.children ? `, ${b.children} child${b.children > 1 ? "ren" : ""}` : ""}`],
         ["Rooms", String(b.rooms)],
       ])}
-      ${section("Your details", [
+      ${section("Guest information", [
         ["Name", b.guest_name],
+        ...(country ? [["Country / Region", country] as [string, string]] : []),
+        ...(city.trim() ? [["City", city.trim()] as [string, string]] : []),
+        ...(requests ? [["Special requests", requests] as [string, string]] : []),
+      ])}
+      ${section("Contact info", [
         ["Mobile number", b.guest_phone],
         ["Email", b.guest_email],
         ...(preferred ? [["Contact me by", preferred] as [string, string]] : []),
-        ...(requests ? [["Special requests", requests] as [string, string]] : []),
       ])}
       ${section("Price", [
         ["Estimated total", `${pkr(b.total_pkr)} (breakfast & taxes included)`],

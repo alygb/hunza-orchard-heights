@@ -11,6 +11,15 @@ import { bookingApiEnabled, saveBooking } from "../bookingApi";
 
 const STEPS = ["Your stay", "Choose room", "Your details", "Confirm"];
 
+/* Countries for the Country / Region list — names come from the browser in English */
+const COUNTRY_CODES = "AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW".split(" ");
+const COUNTRIES = (() => {
+  let names = null;
+  try { names = new Intl.DisplayNames(["en"], { type: "region" }); } catch { /* very old browser: show codes */ }
+  const list = COUNTRY_CODES.map((c) => names?.of(c) || c).sort((a, b) => a.localeCompare(b));
+  return ["Pakistan", ...list.filter((n) => n !== "Pakistan")];
+})();
+
 const CONTACT_WAYS = [
   { id: "phone", label: "Phone call" },
   { id: "whatsapp", label: "WhatsApp" },
@@ -39,7 +48,7 @@ export default function BookingPage({ categoryId }) {
     return Math.max(1, Math.min(Math.ceil(total / preset.guests), preset.rooms.length, 3));
   });
   const [roomId, setRoomId] = useState(preset?.id || "");
-  const [guest, setGuest] = useState({ name: "", phone: "", email: "", contact: "phone", request: "", website: "" });
+  const [guest, setGuest] = useState({ firstName: "", lastName: "", country: "Pakistan", city: "", phone: "", email: "", contact: "phone", request: "", website: "", agree: false });
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(null);
   const [sending, setSending] = useState(false);
@@ -84,11 +93,18 @@ export default function BookingPage({ categoryId }) {
 
   const submitGuest = (e) => {
     e.preventDefault();
-    if (!guest.name.trim()) return setError("Please enter your full name.");
+    if (!guest.firstName.trim()) return setError("Please enter your first name.");
+    if (!guest.lastName.trim()) return setError("Please enter your last name.");
+    if (!guest.country) return setError("Please choose your country or region.");
+    if (!guest.city.trim()) return setError("Please enter your city.");
     if (guest.phone.replace(/\D/g, "").length < 7) return setError("Please enter a valid mobile number.");
     if (!/^\S+@\S+\.\S+$/.test(guest.email.trim())) return setError("Please enter a valid email address.");
+    if (!guest.agree) return setError("Please accept the hotel policies to continue.");
     go(3);
   };
+
+  const fullName = `${guest.firstName.trim()} ${guest.lastName.trim()}`.trim();
+  const fromPlace = [guest.city.trim(), guest.country].filter(Boolean).join(", ");
 
   const contactWay = CONTACT_WAYS.find((c) => c.id === guest.contact)?.label ?? "Phone call";
 
@@ -98,10 +114,10 @@ export default function BookingPage({ categoryId }) {
     setError("");
     setSending(true);
     const ref = newBookingRef();
-    const request = [`Preferred contact: ${contactWay}`, guest.request.trim()].filter(Boolean).join("\n");
+    const request = [`From: ${fromPlace}`, `Preferred contact: ${contactWay}`, guest.request.trim()].filter(Boolean).join("\n");
     const r = await saveBooking({
       ref, roomId: room.id, checkIn, checkOut, adults, children, rooms,
-      name: guest.name.trim(), phone: guest.phone.trim(), email: guest.email.trim(), request,
+      name: fullName, phone: guest.phone.trim(), email: guest.email.trim(), request,
       website: guest.website,
     });
     setSending(false);
@@ -129,7 +145,8 @@ export default function BookingPage({ categoryId }) {
       `Estimated total: ${formatPKR(total)} (${PRICE_INCLUDES.toLowerCase()})`,
       `Deposit to confirm (${DEPOSIT.percent}%): ${formatPKR(depositAmount(total))}`,
       ``,
-      `Name: ${guest.name.trim()}`,
+      `Name: ${fullName}`,
+      `From: ${fromPlace}`,
       `Mobile: ${guest.phone.trim()}`,
       `Email: ${guest.email.trim()}`,
       `Preferred contact: ${contactWay}`,
@@ -169,15 +186,24 @@ export default function BookingPage({ categoryId }) {
         <div><dt>Rooms</dt><dd>{rooms}</dd></div>
       </dl>
       <h3 className="confirm-sub">
-        Your details
+        Guest information
         {!reference && <button type="button" className="link" onClick={() => go(2)}>Edit</button>}
       </h3>
       <dl>
-        <div><dt>Name</dt><dd>{guest.name.trim()}</dd></div>
+        <div><dt>First name</dt><dd>{guest.firstName.trim()}</dd></div>
+        <div><dt>Last name</dt><dd>{guest.lastName.trim()}</dd></div>
+        <div><dt>Country / Region</dt><dd>{guest.country}</dd></div>
+        <div><dt>City</dt><dd>{guest.city.trim()}</dd></div>
+        {guest.request.trim() && <div><dt>Special requests</dt><dd className="confirm-note">{guest.request.trim()}</dd></div>}
+      </dl>
+      <h3 className="confirm-sub">
+        Contact info
+        {!reference && <button type="button" className="link" onClick={() => go(2)}>Edit</button>}
+      </h3>
+      <dl>
         <div><dt>Mobile number</dt><dd>{guest.phone.trim()}</dd></div>
         <div><dt>Email</dt><dd>{guest.email.trim()}</dd></div>
         <div><dt>Contact me by</dt><dd>{contactWay}</dd></div>
-        {guest.request.trim() && <div><dt>Special requests</dt><dd className="confirm-note">{guest.request.trim()}</dd></div>}
       </dl>
       <h3 className="confirm-sub">Price</h3>
       <dl>
@@ -196,7 +222,7 @@ export default function BookingPage({ categoryId }) {
         <main className="confirm">
           <span className="confirm-badge"><Icon name="check" size={30} stroke={2} /></span>
           <p className="eyebrow">Reservation received</p>
-          <h1>Thank you, <em>{guest.name.trim().split(" ")[0]}.</em></h1>
+          <h1>Thank you, <em>{guest.firstName.trim()}.</em></h1>
           <p className="muted">
             Your reservation for <strong>{room.name}</strong> has reached our team. We'll contact you
             by <strong>{contactWay.toLowerCase()}</strong> at {guest.contact === "email" ? guest.email.trim() : guest.phone.trim()} to
@@ -328,12 +354,36 @@ export default function BookingPage({ categoryId }) {
           {step === 2 && room && (
             <form className="panel" onSubmit={submitGuest} noValidate>
               <h2>Your <em>details.</em></h2>
-              <p className="muted">Your mobile number and email are needed to confirm your reservation. We'll email you a copy of your booking details.</p>
+              <p className="muted">Fields marked * are required. We'll email you a copy of your booking details.</p>
+
+              <h3 className="form-section">Guest information</h3>
               <div className="form-grid">
-                <label className="input input-wide">
-                  <span>Full name *</span>
-                  <input type="text" autoComplete="name" placeholder="Your full name" {...field("name")} />
+                <label className="input">
+                  <span>First name *</span>
+                  <input type="text" autoComplete="given-name" maxLength={60} placeholder="First name" {...field("firstName")} />
                 </label>
+                <label className="input">
+                  <span>Last name *</span>
+                  <input type="text" autoComplete="family-name" maxLength={60} placeholder="Last name" {...field("lastName")} />
+                </label>
+                <label className="input">
+                  <span>Country / Region *</span>
+                  <select autoComplete="country-name" {...field("country")}>
+                    {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+                <label className="input">
+                  <span>City *</span>
+                  <input type="text" autoComplete="address-level2" maxLength={60} placeholder="e.g. Lahore" {...field("city")} />
+                </label>
+                <label className="input input-wide">
+                  <span>Special requests (optional)</span>
+                  <textarea rows={3} maxLength={800} placeholder="Arrival time, dietary needs, anniversaries…" {...field("request")} />
+                </label>
+              </div>
+
+              <h3 className="form-section">Contact info</h3>
+              <div className="form-grid">
                 <label className="input">
                   <span>Mobile number *</span>
                   <input type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+92 3XX XXXXXXX" {...field("phone")} />
@@ -353,16 +403,24 @@ export default function BookingPage({ categoryId }) {
                     ))}
                   </div>
                 </fieldset>
-                <label className="input input-wide">
-                  <span>Special requests</span>
-                  <textarea rows={3} maxLength={900} placeholder="Arrival time, dietary needs, anniversaries…" {...field("request")} />
-                </label>
                 {/* Spam trap: hidden from people, often filled in by bots */}
                 <label className="hp-field" aria-hidden="true">
                   Website
                   <input type="text" tabIndex={-1} autoComplete="off" {...field("website")} />
                 </label>
               </div>
+
+              <label className="agree">
+                <input
+                  type="checkbox"
+                  checked={guest.agree}
+                  onChange={(e) => { setError(""); setGuest((g) => ({ ...g, agree: e.target.checked })); }}
+                />
+                <span>
+                  I have read and accept the <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> (check-in and
+                  check-out times, deposit and cancellation) and the <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>. *
+                </span>
+              </label>
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="panel-actions">
                 <button type="button" className="btn btn-outline" onClick={() => go(1)}><Icon name="back" /> Back</button>
@@ -389,7 +447,7 @@ export default function BookingPage({ categoryId }) {
                   {sending ? "Confirming…" : <>Confirm reservation <Icon name="check" /></>}
                 </button>
               </div>
-              <p className="fine">No payment is taken now — once our team confirms your room, a {DEPOSIT.percent}% deposit secures it. By confirming you agree to our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
+              <p className="fine">No payment is taken now — once our team confirms your room, a {DEPOSIT.percent}% deposit secures it. You have accepted our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
             </section>
           )}
         </main>

@@ -1,7 +1,7 @@
 /* =====================================================
    BOOKING API — saves each booking request to Supabase
    (supabase/functions/create-booking) so nothing is lost,
-   even if the guest never presses Send in WhatsApp.
+   and the hotel team is emailed about it.
 
    The project URL and PUBLISHABLE key below are designed to be
    public (they only allow what the create-booking function allows),
@@ -27,10 +27,29 @@ export async function saveBooking(payload) {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: KEY },
       body: JSON.stringify(payload),
-      keepalive: true, // finish sending even if the guest switches to WhatsApp
+      keepalive: true, // finish sending even if the guest leaves the page
     });
     const data = await res.json().catch(() => ({}));
     return res.ok ? { ok: true, ...data } : { ok: false, error: data.error || `Error ${res.status}` };
+  } catch {
+    return { ok: false, error: "network" };
+  }
+}
+
+/* Sends a guest review from the website form. It is stored in
+   review_submissions and only shown once staff publish it in /admin.
+   Returns { ok: true } or { ok: false, error } — never throws. */
+export async function sendReview({ name, from, stars, text }) {
+  if (!bookingApiEnabled) return { ok: false, error: "disabled" };
+  try {
+    const res = await fetch(`${URL.replace(/\/+$/, "")}/rest/v1/review_submissions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, Prefer: "return=minimal" },
+      body: JSON.stringify({ name, from_place: from || null, stars, text }),
+    });
+    if (res.ok) return { ok: true };
+    const data = await res.json().catch(() => ({}));
+    return { ok: false, error: data.message || `Error ${res.status}` };
   } catch {
     return { ok: false, error: "network" };
   }

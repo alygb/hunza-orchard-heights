@@ -89,6 +89,7 @@ const NAV = [
   { href: "/#explore", label: "Explore" },
   { href: "/#location", label: "Location" },
   { href: "/#gallery", label: "Gallery" },
+  { href: "/#reviews", label: "Reviews" },
 ];
 
 export function SiteNav({ overlay = false, active }) {

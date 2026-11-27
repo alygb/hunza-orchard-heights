@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, PACKAGES, POLICIES, RATING, REVIEWS, SEASONS, SERVICES, VIEWS,
+  CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, PACKAGES, POLICIES, SEASONS, SERVICES, VIEWS,
   directionsUrl, formatPKR, mapEmbedUrl, priceToday, roomsWithView, whatsappLink,
 } from "../data";
 import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
 import { scrollBehavior, useReveal, useHashScroll } from "../hooks";
 import { track } from "../analytics";
 import { Conditions } from "../widgets";
+import { FaqSection, ReviewsSection } from "../sections";
 import { useHunzaWeather } from "../weather";
 
 function useHunzaTime() {
@@ -181,44 +182,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ REVIEWS (hidden until real reviews are added in data.js) ============ */}
-      {REVIEWS.length > 0 && (
-        <section className="section reviews" id="reviews">
-          <div className="section-head reveal">
-            <div>
-              <p className="eyebrow">Guest reviews</p>
-              <h2>In their <em>words.</em></h2>
-            </div>
-            {RATING.value && (
-              <a
-                className="rating-badge section-head-side"
-                href={RATING.url || undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <strong>{RATING.value.toFixed(1)}</strong>
-                <span className="stars" aria-hidden="true">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <span key={n} className={n <= Math.round(RATING.value) ? "is-on" : ""}><Icon name="star" size={16} /></span>
-                  ))}
-                </span>
-                <small>{RATING.count} reviews on {RATING.source}</small>
-              </a>
-            )}
-          </div>
-          <div className="review-grid">
-            {REVIEWS.map((r) => (
-              <figure key={r.name + r.text.slice(0, 20)} className="review-card reveal">
-                <blockquote>“{r.text}”</blockquote>
-                <figcaption>
-                  <strong>{r.name}</strong>
-                  <span>{[r.from, r.date, r.source && `via ${r.source}`].filter(Boolean).join(" · ")}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* ============ REVIEWS ============ */}
+      <ReviewsSection />
 
       {/* ============ DINING ============ */}
       <section className="dining" id="dining">
@@ -454,6 +419,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* ============ FAQ ============ */}
+      <FaqSection />
 
       <SiteFooter />
       <MobileBookBar text="Plan your stay" />

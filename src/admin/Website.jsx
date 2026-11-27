@@ -117,10 +117,10 @@ export default function Website() {
   };
 
   /* clean up a section before saving; returns [value, error] */
-  function prepare(keys) {
+  function prepare(keys, src = draft) {
     const out = {};
     for (const key of keys) {
-      let v = draft[key];
+      let v = src[key];
       if (key === "contact") {
         const wa = waNumber(v.whatsapp ?? "");
         if (v.whatsapp && !/^\d{8,15}$/.test(wa)) return [null, "WhatsApp number doesn't look right — e.g. 0300 1234567."];
@@ -167,18 +167,59 @@ export default function Website() {
     return [out, null];
   }
 
-  async function save(keys, statusKey = keys[0]) {
-    const [values, err] = prepare(keys);
-    if (err) return setStatus((s) => ({ ...s, [statusKey]: err }));
+  async function save(keys, statusKey = keys[0], src = draft) {
+    const [values, err] = prepare(keys, src);
+    if (err) {
+      setStatus((s) => ({ ...s, [statusKey]: err }));
+      return false;
+    }
     setSaving(true);
     const rows = keys.map((key) => ({ key, value: values[key] }));
     const { data, error } = await supabase.from("site_content").upsert(rows).select("key,updated_at,updated_by");
     setSaving(false);
-    if (error) return setStatus((s) => ({ ...s, [statusKey]: error.message }));
+    if (error) {
+      setStatus((s) => ({ ...s, [statusKey]: error.message }));
+      return false;
+    }
     applyContent(values); // the dashboard uses the new prices right away too
     setDraft(currentContent());
     setMeta((m) => ({ ...m, ...Object.fromEntries(data.map((r) => [r.key, r])) }));
     setStatus((s) => ({ ...s, [statusKey]: "saved" }));
+    return true;
+  }
+
+  /* ---------- reviews sent by guests from the website ---------- */
+  const [sent, setSent] = useState(null); // null = loading
+  const [sentError, setSentError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from("review_submissions").select("*").order("created_at", { ascending: false }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) setSentError(error.message);
+      setSent(data ?? []);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  async function removeSent(id) {
+    const { error } = await supabase.from("review_submissions").delete().eq("id", id);
+    if (error) return setSentError(error.message);
+    setSent((list) => list.filter((r) => r.id !== id));
+  }
+
+  async function publishSent(r) {
+    setSentError("");
+    const review = {
+      name: r.name,
+      from: r.from_place ?? "",
+      date: new Date(r.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
+      source: "Website",
+      stars: String(r.stars),
+      text: r.text,
+    };
+    const ok = await save(["rating", "reviews"], "reviews", { ...draft, reviews: [review, ...draft.reviews] });
+    if (ok) await removeSent(r.id);
   }
 
   const d = draft;
@@ -330,20 +371,44 @@ export default function Website() {
             </div>
           </div>
           <div className="adm-section">
+            <h3>Sent from the website{sent?.length ? ` (${sent.length})` : ""}</h3>
+            <p className="adm-muted adm-help">
+              Reviews guests write on the website wait here. <strong>Publish</strong> puts one on the home page; <strong>Delete</strong> throws it away.
+            </p>
+            {sentError && <p className="adm-error">{sentError}</p>}
+            {sent === null ? <p className="adm-muted">Loading…</p>
+              : sent.length === 0 ? <p className="adm-empty">No new reviews waiting.</p>
+              : sent.map((r) => (
+                <div className="adm-list-item adm-sent-review" key={r.id}>
+                  <p>
+                    <strong>{r.name}</strong>{r.from_place ? ` · ${r.from_place}` : ""}
+                    {" · "}<span className="adm-stars" aria-label={`${r.stars} out of 5`}>{"★".repeat(r.stars)}{"☆".repeat(5 - r.stars)}</span>
+                    <span className="adm-muted"> · {dateTime(r.created_at)}</span>
+                  </p>
+                  <p className="adm-sent-text">{r.text}</p>
+                  <div className="adm-list-actions">
+                    <button type="button" className="adm-btn adm-btn-primary" disabled={saving} onClick={() => publishSent(r)}>Publish</button>
+                    <button type="button" className="adm-btn adm-btn-ghost" disabled={saving} onClick={() => { if (window.confirm(`Delete the review from ${r.name}?`)) removeSent(r.id); }}>Delete</button>
+                  </div>
+                </div>
+              ))}
+          </div>
+          <div className="adm-section">
             <h3>Guest reviews</h3>
             <p className="adm-muted adm-help">
-              Only real reviews from real guests, copied from Google or TripAdvisor. The reviews section appears on the home page once there's at least one.
+              Reviews shown on the home page — published ones from the website, or real reviews you copy from Google or TripAdvisor.
             </p>
             <ListEditor
               items={d.reviews}
               onChange={(v) => set("reviews", v)}
               addLabel="Add a review"
-              empty="No reviews yet — the section is hidden on the website."
+              empty="No reviews on the website yet — guests can still send one from the home page."
               fields={[
                 { key: "name", label: "Guest first name", placeholder: "Sara" },
                 { key: "from", label: "From", placeholder: "Lahore" },
                 { key: "date", label: "When", placeholder: "October 2026" },
                 { key: "source", label: "Source", placeholder: "Google" },
+                { key: "stars", label: "Stars (1–5)", placeholder: "5" },
                 { key: "text", label: "Review", type: "textarea", rows: 3, wide: true },
               ]}
             />

@@ -826,3 +826,9 @@ button.adm-stat:hover { border-color: var(--stone-2); }
 .adm-btn-primary:hover:not(:disabled) { background: #2a4538; }
 .adm-btn-wa { box-shadow: 0 1px 2px rgba(31, 143, 78, .3); }
 .adm-btn-wa:hover { background: #1a7d44; }
+
+/* reviews sent from the website */
+.adm-sent-review p { margin: 0; }
+.adm-sent-review .adm-sent-text { margin: 8px 0 12px; white-space: pre-line; }
+.adm-stars { color: #c8773b; letter-spacing: 1px; }
+.adm-section > .adm-list-item.adm-sent-review { margin-top: 12px; }

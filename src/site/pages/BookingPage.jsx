@@ -9,7 +9,13 @@ import { track } from "../analytics";
 import { DepositBox } from "../widgets";
 import { bookingApiEnabled, saveBooking } from "../bookingApi";
 
-const STEPS = ["Your stay", "Choose room", "Guest details"];
+const STEPS = ["Your stay", "Choose room", "Your details", "Confirm"];
+
+const CONTACT_WAYS = [
+  { id: "phone", label: "Phone call" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "email", label: "Email" },
+];
 
 const newBookingRef = () => {
   const time = Date.now().toString(36).slice(-6);
@@ -33,10 +39,10 @@ export default function BookingPage({ categoryId }) {
     return Math.max(1, Math.min(Math.ceil(total / preset.guests), preset.rooms.length, 3));
   });
   const [roomId, setRoomId] = useState(preset?.id || "");
-  const [guest, setGuest] = useState({ name: "", phone: "", email: "", request: "", website: "" });
+  const [guest, setGuest] = useState({ name: "", phone: "", email: "", contact: "phone", request: "", website: "" });
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(null);
-  const [saveState, setSaveState] = useState(bookingApiEnabled ? "saving" : "off");
+  const [sending, setSending] = useState(false);
   useReveal([step, confirmed]);
 
   if (categoryId && !preset) {
@@ -78,25 +84,36 @@ export default function BookingPage({ categoryId }) {
 
   const submitGuest = (e) => {
     e.preventDefault();
-    if (!guest.name.trim() || !guest.phone.trim() || !guest.email.trim())
-      return setError("Please fill in your name, phone and email.");
-    if (!/^\S+@\S+\.\S+$/.test(guest.email)) return setError("Please enter a valid email address.");
-    const ref = newBookingRef();
-    const link = whatsappLink(bookingMessage(ref));
-    // Opened directly from the submit click so browsers don't block it.
-    window.open(link, "_blank", "noopener");
-    track("Booking request", { room: room.name, nights, rooms });
-    setConfirmed({ ref, link });
+    if (!guest.name.trim()) return setError("Please enter your full name.");
+    if (guest.phone.replace(/\D/g, "").length < 7) return setError("Please enter a valid mobile number.");
+    if (!/^\S+@\S+\.\S+$/.test(guest.email.trim())) return setError("Please enter a valid email address.");
+    go(3);
+  };
 
-    // Save the request on our server too, so it reaches the team even if WhatsApp isn't sent.
-    if (bookingApiEnabled) {
-      setSaveState("saving");
-      saveBooking({
-        ref, roomId: room.id, checkIn, checkOut, adults, children, rooms,
-        name: guest.name, phone: guest.phone, email: guest.email, request: guest.request,
-        website: guest.website,
-      }).then((r) => setSaveState(r.ok ? "saved" : "failed"));
+  const contactWay = CONTACT_WAYS.find((c) => c.id === guest.contact)?.label ?? "Phone call";
+
+  const confirmReservation = async () => {
+    if (sending) return;
+    if (!bookingApiEnabled) return setError("Online booking is unavailable right now. Please send your request on WhatsApp instead.");
+    setError("");
+    setSending(true);
+    const ref = newBookingRef();
+    const request = [`Preferred contact: ${contactWay}`, guest.request.trim()].filter(Boolean).join("\n");
+    const r = await saveBooking({
+      ref, roomId: room.id, checkIn, checkOut, adults, children, rooms,
+      name: guest.name.trim(), phone: guest.phone.trim(), email: guest.email.trim(), request,
+      website: guest.website,
+    });
+    setSending(false);
+    if (!r.ok) {
+      return setError(
+        r.error === "network"
+          ? "We couldn't reach our booking system. Please check your internet and try again, or send your request on WhatsApp."
+          : `We couldn't confirm your reservation: ${r.error} Please try again, or send your request on WhatsApp.`
+      );
     }
+    track("Booking request", { room: room.name, nights, rooms });
+    setConfirmed({ ref });
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
@@ -113,8 +130,9 @@ export default function BookingPage({ categoryId }) {
       `Deposit to confirm (${DEPOSIT.percent}%): ${formatPKR(depositAmount(total))}`,
       ``,
       `Name: ${guest.name.trim()}`,
-      `Phone: ${guest.phone.trim()}`,
+      `Mobile: ${guest.phone.trim()}`,
       `Email: ${guest.email.trim()}`,
+      `Preferred contact: ${contactWay}`,
       guest.request.trim() ? `Special requests: ${guest.request.trim()}` : null,
     ]
       .filter((line) => line !== null)
@@ -125,6 +143,51 @@ export default function BookingPage({ categoryId }) {
     onChange: (e) => { setError(""); setGuest((g) => ({ ...g, [key]: e.target.value })); },
   });
 
+  const guestsText = `${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`;
+
+  /* Everything the guest entered — shown before and after confirming */
+  const details = (reference) => (
+    <div className="confirm-card">
+      {reference && <div className="confirm-ref"><small>Booking reference</small><strong>{reference}</strong></div>}
+      <div className="confirm-room">
+        <Img src={room.image} alt="" sizes="160px" />
+        <div>
+          <small>Room</small>
+          <strong>{room.name}{rooms > 1 ? ` × ${rooms}` : ""}</strong>
+          <span>Up to {room.guests} guests per room</span>
+        </div>
+      </div>
+      <h3 className="confirm-sub">
+        Your stay
+        {!reference && <button type="button" className="link" onClick={() => go(0)}>Edit</button>}
+      </h3>
+      <dl>
+        <div><dt>Check-in</dt><dd>{prettyDate(checkIn)}</dd></div>
+        <div><dt>Check-out</dt><dd>{prettyDate(checkOut)}</dd></div>
+        <div><dt>Nights</dt><dd>{nights}</dd></div>
+        <div><dt>Guests</dt><dd>{guestsText}</dd></div>
+        <div><dt>Rooms</dt><dd>{rooms}</dd></div>
+      </dl>
+      <h3 className="confirm-sub">
+        Your details
+        {!reference && <button type="button" className="link" onClick={() => go(2)}>Edit</button>}
+      </h3>
+      <dl>
+        <div><dt>Name</dt><dd>{guest.name.trim()}</dd></div>
+        <div><dt>Mobile number</dt><dd>{guest.phone.trim()}</dd></div>
+        <div><dt>Email</dt><dd>{guest.email.trim()}</dd></div>
+        <div><dt>Contact me by</dt><dd>{contactWay}</dd></div>
+        {guest.request.trim() && <div><dt>Special requests</dt><dd className="confirm-note">{guest.request.trim()}</dd></div>}
+      </dl>
+      <h3 className="confirm-sub">Price</h3>
+      <dl>
+        <div><dt>{nights} night{nights > 1 ? "s" : ""}{rooms > 1 ? ` × ${rooms} rooms` : ""}</dt><dd>{formatPKR(total)}</dd></div>
+        <div><dt>Deposit to confirm ({DEPOSIT.percent}%)</dt><dd>{formatPKR(depositAmount(total))}</dd></div>
+        <div className="is-total"><dt>Estimated total</dt><dd>{formatPKR(total)} <small>{formatUSD(total)} · {PRICE_INCLUDES}</small></dd></div>
+      </dl>
+    </div>
+  );
+
   /* ---------------- CONFIRMATION ---------------- */
   if (confirmed && room) {
     return (
@@ -132,39 +195,23 @@ export default function BookingPage({ categoryId }) {
         <SiteNav />
         <main className="confirm">
           <span className="confirm-badge"><Icon name="check" size={30} stroke={2} /></span>
-          <p className="eyebrow">One last step</p>
+          <p className="eyebrow">Reservation received</p>
           <h1>Thank you, <em>{guest.name.trim().split(" ")[0]}.</em></h1>
           <p className="muted">
-            We've opened WhatsApp with your request for <strong>{room.name}</strong> already written.
-            Please press <strong>Send</strong> in WhatsApp — your booking reaches us only once the message is sent.
-            Our team will reply on WhatsApp to confirm availability.
+            Your reservation for <strong>{room.name}</strong> has reached our team. We'll contact you
+            by <strong>{contactWay.toLowerCase()}</strong> at {guest.contact === "email" ? guest.email.trim() : guest.phone.trim()} to
+            confirm availability. Please keep your booking reference.
           </p>
-          {saveState !== "off" && (
-            <p className={`save-status is-${saveState}`} role="status">
-              {saveState === "saving" && "Saving your request…"}
-              {saveState === "saved" && <><Icon name="check" size={16} stroke={2} /> Your request is saved and our team has been notified.</>}
-              {saveState === "failed" && "We couldn't save your request online — please make sure you send it in WhatsApp."}
-            </p>
-          )}
 
-          <div className="confirm-card">
-            <div className="confirm-ref"><small>Request reference</small><strong>{confirmed.ref}</strong></div>
-            <dl>
-              <div><dt>Room</dt><dd>{room.name} × {rooms}</dd></div>
-              <div><dt>Check-in</dt><dd>{prettyDate(checkIn)}</dd></div>
-              <div><dt>Check-out</dt><dd>{prettyDate(checkOut)}</dd></div>
-              <div><dt>Guests</dt><dd>{adults} adults{children ? `, ${children} children` : ""}</dd></div>
-              <div className="is-total"><dt>Estimated total</dt><dd>{formatPKR(total)} <small>{formatUSD(total)} · {PRICE_INCLUDES}</small></dd></div>
-            </dl>
-          </div>
+          {details(confirmed.ref)}
 
           <DepositBox total={total} reference={confirmed.ref} />
 
           <div className="btn-group">
-            <a href={confirmed.link} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
-              WhatsApp didn't open? Send request <Icon name="arrow" />
+            <a href="/" className="btn btn-primary">Back to home</a>
+            <a href={whatsappLink(bookingMessage(confirmed.ref))} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
+              Message us on WhatsApp
             </a>
-            <a href="/" className="btn btn-outline">Back to home</a>
           </div>
         </main>
       </div>
@@ -181,7 +228,7 @@ export default function BookingPage({ categoryId }) {
         <h1>Book your <em>stay.</em></h1>
         <ol className="stepper" aria-label="Booking progress">
           {STEPS.map((s, i) => {
-            const reachable = i === 0 || (i === 1 && nights > 0) || (i === 2 && nights > 0 && room);
+            const reachable = i === 0 || (i === 1 && nights > 0) || (i === 2 && nights > 0 && room) || (i === 3 && step === 3);
             return (
               <li key={s} className={`${step === i ? "is-current" : ""} ${step > i ? "is-done" : ""}`}>
                 <button type="button" disabled={!reachable} onClick={() => go(i)} aria-current={step === i ? "step" : undefined}>
@@ -283,16 +330,27 @@ export default function BookingPage({ categoryId }) {
                   <input type="text" autoComplete="name" placeholder="Your full name" {...field("name")} />
                 </label>
                 <label className="input">
-                  <span>Phone *</span>
-                  <input type="tel" autoComplete="tel" placeholder="+92 3XX XXXXXXX" {...field("phone")} />
+                  <span>Mobile number *</span>
+                  <input type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+92 3XX XXXXXXX" {...field("phone")} />
                 </label>
                 <label className="input">
                   <span>Email *</span>
-                  <input type="email" autoComplete="email" placeholder="you@example.com" {...field("email")} />
+                  <input type="email" autoComplete="email" maxLength={160} placeholder="you@example.com" {...field("email")} />
                 </label>
+                <fieldset className="input input-wide contact-pick">
+                  <span>How should we contact you?</span>
+                  <div>
+                    {CONTACT_WAYS.map((c) => (
+                      <label key={c.id} className={guest.contact === c.id ? "is-on" : ""}>
+                        <input type="radio" name="contact" value={c.id} checked={guest.contact === c.id} onChange={field("contact").onChange} />
+                        {c.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="input input-wide">
                   <span>Special requests</span>
-                  <textarea rows={3} placeholder="Arrival time, dietary needs, anniversaries…" {...field("request")} />
+                  <textarea rows={3} maxLength={900} placeholder="Arrival time, dietary needs, anniversaries…" {...field("request")} />
                 </label>
                 {/* Spam trap: hidden from people, often filled in by bots */}
                 <label className="hp-field" aria-hidden="true">
@@ -303,10 +361,31 @@ export default function BookingPage({ categoryId }) {
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="panel-actions">
                 <button type="button" className="btn btn-outline" onClick={() => go(1)}><Icon name="back" /> Back</button>
-                <button type="submit" className="btn btn-accent">Send request on WhatsApp <Icon name="arrow" /></button>
+                <button type="submit" className="btn btn-primary">Review booking <Icon name="arrow" /></button>
               </div>
-              <p className="fine">This opens WhatsApp with your booking details. No payment is taken now — once our team confirms your room, a {DEPOSIT.percent}% deposit secures it. Please read our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
             </form>
+          )}
+
+          {/* STEP 4 */}
+          {step === 3 && room && (
+            <section className="panel">
+              <h2>Check &amp; <em>confirm.</em></h2>
+              <p className="muted">Please check everything below before confirming your reservation.</p>
+              {details(null)}
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}{" "}
+                  <a href={whatsappLink(bookingMessage(newBookingRef()))} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+                </p>
+              )}
+              <div className="panel-actions">
+                <button type="button" className="btn btn-outline" onClick={() => go(2)} disabled={sending}><Icon name="back" /> Back</button>
+                <button type="button" className="btn btn-accent" onClick={confirmReservation} disabled={sending}>
+                  {sending ? "Confirming…" : <>Confirm reservation <Icon name="check" /></>}
+                </button>
+              </div>
+              <p className="fine">No payment is taken now — once our team confirms your room, a {DEPOSIT.percent}% deposit secures it. By confirming you agree to our <a href="/#policies" target="_blank" rel="noopener noreferrer">hotel policies</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
+            </section>
           )}
         </main>
 

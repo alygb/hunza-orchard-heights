@@ -450,9 +450,9 @@ export const PACKAGES = [
 
 /* =====================================================
    REVIEWS
-   Only real reviews from real guests — copy them from Google or
-   TripAdvisor (with the guest's first name). The reviews section
-   stays hidden until this list has at least one entry.
+   Only real reviews from real guests — copied from Google or
+   TripAdvisor, or sent through the website's review form and
+   published by staff in /admin → Website → Reviews.
    Example:
    { name: "Sara", from: "Lahore", date: "October 2026", source: "Google",
      text: "The view of Rakaposhi from our room was unforgettable..." },
@@ -601,7 +601,7 @@ export const FAQS = [
     items: [
       {
         q: "How do I book?",
-        a: "Choose your dates and room on our booking page and send the request on WhatsApp. Our team replies to confirm availability and the final price.",
+        a: "Choose your dates and room on our booking page, enter your mobile number and email, check the details and press Confirm reservation. Our team then contacts you — by phone, WhatsApp or email, as you prefer — to confirm availability and the deposit.",
       },
       {
         q: "Do I need to pay a deposit?",
@@ -707,6 +707,7 @@ export function applyContent(content) {
 
   const rev = list(reviews, (x) => text(x.name) && text(x.text) && {
     name: text(x.name, 60), from: text(x.from, 60), date: text(x.date, 40), source: text(x.source, 40), text: text(x.text, 1200),
+    stars: [1, 2, 3, 4, 5].includes(Number(x.stars)) ? Number(x.stars) : null,
   });
   if (rev) replaceAll(REVIEWS, rev);
 

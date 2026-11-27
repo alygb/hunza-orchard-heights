@@ -98,6 +98,118 @@ async function sendAlert(b: Booking): Promise<boolean> {
   }
 }
 
+/* ---------------- email to the guest ---------------- */
+
+// deno-lint-ignore no-explicit-any
+type Obj = Record<string, any>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+const HOTEL_NAME = "Hunza Orchard Heights";
+
+/* Sends the guest a copy of everything they booked, with the deposit and how to pay.
+   Needs RESEND_API_KEY, and EMAIL_FROM on a domain verified in Resend — Resend's
+   test sender (onboarding@resend.dev) can only email the Resend account owner. */
+async function sendGuestEmail(b: Booking, contactRow: unknown, paymentRow: unknown): Promise<boolean> {
+  const key = Deno.env.get("RESEND_API_KEY");
+  const from = Deno.env.get("EMAIL_FROM");
+  if (!key || !from) return false;
+
+  const contact = obj(contactRow);
+  const payment = obj(paymentRow);
+  const hotelPhone = clean(contact.phone);
+  const hotelWa = clean(contact.whatsapp).replace(/\D/g, "");
+  const hotelEmail = clean(contact.email);
+  const percent = b.total_pkr ? Math.round((b.deposit_pkr / b.total_pkr) * 100) : 0;
+
+  const [prefLine, ...rest] = (b.special_request ?? "").split("\n");
+  const hasPref = prefLine.startsWith("Preferred contact:");
+  const preferred = hasPref ? prefLine.replace("Preferred contact:", "").trim() : "";
+  const requests = (hasPref ? rest.join("\n") : b.special_request ?? "").trim();
+
+  const section = (title: string, rows: [string, string][]) => `
+    <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a95f27">${esc(title)}</h3>
+    <table style="border-collapse:collapse;width:100%">
+      ${rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #eee;color:#66706a;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;white-space:pre-line"><b>${esc(v)}</b></td></tr>`).join("")}
+    </table>`;
+
+  const pay: [string, string][] = [];
+  const bank = obj(payment.bank);
+  if (clean(bank.accountNumber) || clean(bank.iban)) {
+    pay.push(["Bank", [clean(bank.bank), clean(bank.accountTitle), clean(bank.accountNumber), clean(bank.iban) && `IBAN ${clean(bank.iban)}`].filter(Boolean).join("\n")]);
+  }
+  for (const [label, k] of [["JazzCash", "jazzcash"], ["Easypaisa", "easypaisa"]] as const) {
+    const m = obj(payment[k]);
+    if (clean(m.number)) pay.push([label, [clean(m.accountTitle), clean(m.number)].filter(Boolean).join("\n")]);
+  }
+  const cardLink = /^https:\/\//.test(clean(payment.cardLink)) ? clean(payment.cardLink) : "";
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#1b2620;line-height:1.5">
+      <p style="margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a95f27">${HOTEL_NAME}</p>
+      <h2 style="margin:0 0 10px;font-size:26px">Reservation received — thank you, ${esc(b.guest_name.split(" ")[0])}</h2>
+      <p style="margin:0 0 18px;color:#4a544e">
+        We have received your reservation. Our team will check availability and contact you${preferred ? ` by ${esc(preferred.toLowerCase())}` : ""} to confirm it.
+        Please keep your booking reference.
+      </p>
+      <div style="background:#1f3329;color:#fff;border-radius:10px;padding:16px 20px">
+        <span style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75">Booking reference</span><br>
+        <b style="font-size:24px;letter-spacing:.06em">${esc(b.ref)}</b>
+      </div>
+      ${section("Room", [
+        ["Room", `${b.room_name}${b.rooms > 1 ? ` × ${b.rooms}` : ""}`],
+        ["Check-in", `${pretty(b.check_in)} (from 2:00 PM)`],
+        ["Check-out", `${pretty(b.check_out)} (by 12:00 noon)`],
+        ["Nights", String(b.nights)],
+        ["Guests", `${b.adults} adult${b.adults > 1 ? "s" : ""}${b.children ? `, ${b.children} child${b.children > 1 ? "ren" : ""}` : ""}`],
+        ["Rooms", String(b.rooms)],
+      ])}
+      ${section("Your details", [
+        ["Name", b.guest_name],
+        ["Mobile number", b.guest_phone],
+        ["Email", b.guest_email],
+        ...(preferred ? [["Contact me by", preferred] as [string, string]] : []),
+        ...(requests ? [["Special requests", requests] as [string, string]] : []),
+      ])}
+      ${section("Price", [
+        ["Estimated total", `${pkr(b.total_pkr)} (breakfast & taxes included)`],
+        [`Deposit to confirm (${percent}%)`, pkr(b.deposit_pkr)],
+        ["Balance on arrival", pkr(b.total_pkr - b.deposit_pkr)],
+      ])}
+      ${pay.length || cardLink ? section("How to pay the deposit", [
+        ...pay,
+        ...(cardLink ? [["Card", cardLink] as [string, string]] : []),
+      ]) + `<p style="color:#66706a;font-size:14px">Please pay only after our team confirms your room, and use <b>${esc(b.ref)}</b> as the payment reference.</p>` : `
+      <p style="margin-top:22px;color:#66706a;font-size:14px">No payment is needed now. Once our team confirms your room, we'll send you the details to pay the ${percent}% deposit.</p>`}
+      <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a95f27">Questions?</h3>
+      <p style="margin:0;color:#4a544e">
+        ${hotelPhone ? `Call us: <b>${esc(hotelPhone)}</b><br>` : ""}
+        ${hotelWa ? `WhatsApp: <a href="https://wa.me/${hotelWa}" style="color:#a95f27">chat with us</a><br>` : ""}
+        ${hotelEmail ? `Email: <a href="mailto:${esc(hotelEmail)}" style="color:#a95f27">${esc(hotelEmail)}</a>` : "Or simply reply to this email."}
+      </p>
+      <p style="margin-top:26px;color:#8a938d;font-size:12px">Free cancellation up to 7 days before arrival. ${HOTEL_NAME}, Hunza, Gilgit-Baltistan, Pakistan.</p>
+    </div>`;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: [b.guest_email],
+        ...(hotelEmail ? { reply_to: hotelEmail } : {}),
+        subject: `Your reservation ${b.ref} · ${b.room_name} · ${pretty(b.check_in)}`,
+        html,
+      }),
+    });
+    if (!res.ok) console.error("Guest email error", res.status, await res.text());
+    return res.ok;
+  } catch (err) {
+    console.error("Guest email failed", err);
+    return false;
+  }
+}
+
 /* ---------------- handler ---------------- */
 
 const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
@@ -116,7 +228,7 @@ const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
   const db = ctx.supabaseAdmin;
 
   // Current room types, prices and seasonal offers from /admin (falls back to rates.json)
-  const { data: rows } = await db.from("site_content").select("key,value").in("key", ["rates", "rooms", "seasons"]);
+  const { data: rows } = await db.from("site_content").select("key,value").in("key", ["rates", "rooms", "seasons", "contact", "payment"]);
   const content = Object.fromEntries((rows ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
 
   const { booking, error } = validate(input, undefined, content);
@@ -138,10 +250,13 @@ const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
     return json({ error: "Could not save the booking." }, 500);
   }
 
-  const emailed = await sendAlert(booking);
+  const [emailed, guestEmailed] = await Promise.all([
+    sendAlert(booking),
+    sendGuestEmail(booking, content.contact, content.payment),
+  ]);
   if (emailed) await db.from("bookings").update({ email_sent: true }).eq("ref", booking.ref);
 
-  return json({ ok: true, ref: booking.ref, total: booking.total_pkr, deposit: booking.deposit_pkr });
+  return json({ ok: true, ref: booking.ref, total: booking.total_pkr, deposit: booking.deposit_pkr, guestEmailed });
 });
 
 export default {

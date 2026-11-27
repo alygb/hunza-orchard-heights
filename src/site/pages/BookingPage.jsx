@@ -113,7 +113,7 @@ export default function BookingPage({ categoryId }) {
       );
     }
     track("Booking request", { room: room.name, nights, rooms });
-    setConfirmed({ ref });
+    setConfirmed({ ref, emailed: Boolean(r.guestEmailed) });
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
@@ -202,6 +202,11 @@ export default function BookingPage({ categoryId }) {
             by <strong>{contactWay.toLowerCase()}</strong> at {guest.contact === "email" ? guest.email.trim() : guest.phone.trim()} to
             confirm availability. Please keep your booking reference.
           </p>
+          {confirmed.emailed && (
+            <p className="save-status is-saved" role="status">
+              <Icon name="mail" size={16} /> We've emailed these details to {guest.email.trim()}
+            </p>
+          )}
 
           {details(confirmed.ref)}
 
@@ -323,7 +328,7 @@ export default function BookingPage({ categoryId }) {
           {step === 2 && room && (
             <form className="panel" onSubmit={submitGuest} noValidate>
               <h2>Your <em>details.</em></h2>
-              <p className="muted">We'll use these to contact you and confirm your reservation.</p>
+              <p className="muted">Your mobile number and email are needed to confirm your reservation. We'll email you a copy of your booking details.</p>
               <div className="form-grid">
                 <label className="input input-wide">
                   <span>Full name *</span>

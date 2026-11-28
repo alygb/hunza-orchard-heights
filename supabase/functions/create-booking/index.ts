@@ -66,16 +66,16 @@ async function sendAlert(b: Booking): Promise<boolean> {
   ];
 
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:560px;color:#1b2620">
+    <div style="font-family:Arial,sans-serif;max-width:560px;color:#222222">
       <h2 style="margin:0 0 4px">New booking request</h2>
-      <p style="margin:0 0 18px;color:#66706a">Check availability, then reply to the guest on WhatsApp.</p>
+      <p style="margin:0 0 18px;color:#6b6462">Check availability, then reply to the guest on WhatsApp.</p>
       <table style="border-collapse:collapse;width:100%">
-        ${rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #eee;color:#66706a;white-space:nowrap">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee"><b>${esc(v)}</b></td></tr>`).join("")}
+        ${rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #eee;color:#6b6462;white-space:nowrap">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee"><b>${esc(v)}</b></td></tr>`).join("")}
       </table>
       <p style="margin:22px 0">
-        <a href="https://wa.me/${waNumber}" style="background:#1f3329;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none">Reply on WhatsApp</a>
+        <a href="https://wa.me/${waNumber}" style="background:#221e1f;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none">Reply on WhatsApp</a>
       </p>
-      <p style="color:#66706a;font-size:13px">Update the status in Supabase → Table Editor → bookings.</p>
+      <p style="color:#6b6462;font-size:13px">Update the status in Supabase → Table Editor → bookings.</p>
     </div>`;
 
   try {
@@ -133,21 +133,21 @@ async function sendGuestEmail(b: Booking, contactRow: unknown): Promise<boolean>
   const country = countryParts.join(",").trim();
 
   const section = (title: string, rows: [string, string][]) => `
-    <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a95f27">${esc(title)}</h3>
+    <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a7049">${esc(title)}</h3>
     <table style="border-collapse:collapse;width:100%">
-      ${rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #eee;color:#66706a;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;white-space:pre-line"><b>${esc(v)}</b></td></tr>`).join("")}
+      ${rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #eee;color:#6b6462;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;white-space:pre-line"><b>${esc(v)}</b></td></tr>`).join("")}
     </table>`;
 
 
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#1b2620;line-height:1.5">
-      <p style="margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a95f27">${HOTEL_NAME}</p>
+    <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#222222;line-height:1.5">
+      <p style="margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8a7049">${HOTEL_NAME}</p>
       <h2 style="margin:0 0 10px;font-size:26px">Reservation received — thank you, ${esc(b.guest_name.split(" ")[0])}</h2>
-      <p style="margin:0 0 18px;color:#4a544e">
+      <p style="margin:0 0 18px;color:#4f4947">
         We have received your reservation. Our team will check availability and contact you${preferred ? ` by ${esc(preferred.toLowerCase())}` : ""} to confirm it.
         Please keep your booking reference.
       </p>
-      <div style="background:#1f3329;color:#fff;border-radius:10px;padding:16px 20px">
+      <div style="background:#221e1f;color:#fff;border-radius:10px;padding:16px 20px">
         <span style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75">Booking reference</span><br>
         <b style="font-size:24px;letter-spacing:.06em">${esc(b.ref)}</b>
       </div>
@@ -173,14 +173,14 @@ async function sendGuestEmail(b: Booking, contactRow: unknown): Promise<boolean>
       ${section("Price", [
         ["Estimated total", `${pkr(b.total_pkr)} (breakfast & taxes included)`],
       ])}
-      <p style="margin-top:22px;color:#66706a;font-size:14px">No payment is needed now. Our team will contact you to confirm your reservation.</p>
-      <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a95f27">Questions?</h3>
-      <p style="margin:0;color:#4a544e">
+      <p style="margin-top:22px;color:#6b6462;font-size:14px">No payment is needed now. Our team will contact you to confirm your reservation.</p>
+      <h3 style="margin:26px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a7049">Questions?</h3>
+      <p style="margin:0;color:#4f4947">
         ${hotelPhone ? `Call us: <b>${esc(hotelPhone)}</b><br>` : ""}
-        ${hotelWa ? `WhatsApp: <a href="https://wa.me/${hotelWa}" style="color:#a95f27">chat with us</a><br>` : ""}
-        ${hotelEmail ? `Email: <a href="mailto:${esc(hotelEmail)}" style="color:#a95f27">${esc(hotelEmail)}</a>` : "Or simply reply to this email."}
+        ${hotelWa ? `WhatsApp: <a href="https://wa.me/${hotelWa}" style="color:#8a7049">chat with us</a><br>` : ""}
+        ${hotelEmail ? `Email: <a href="mailto:${esc(hotelEmail)}" style="color:#8a7049">${esc(hotelEmail)}</a>` : "Or simply reply to this email."}
       </p>
-      <p style="margin-top:26px;color:#8a938d;font-size:12px">Free cancellation up to 7 days before arrival. ${HOTEL_NAME}, Hunza, Gilgit-Baltistan, Pakistan.</p>
+      <p style="margin-top:26px;color:#948d8a;font-size:12px">Free cancellation up to 7 days before arrival. ${HOTEL_NAME}, Hunza, Gilgit-Baltistan, Pakistan.</p>
     </div>`;
 
   try {

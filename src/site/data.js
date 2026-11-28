@@ -235,24 +235,190 @@ export const SEASONS = [
   },
 ];
 
+/* Places to visit near the hotel. Each one has its own page at /explore/<id>.
+   Travel times are from Karimabad by car and depend on road conditions.
+   `image` is optional — places without a photo show an illustrated header.
+   `imagePosition` (optional) picks which part of the photo stays in view when it's cropped. */
 export const EXPLORE = [
   {
+    id: "baltit-fort",
+    image: "/images/baltit-fort.webp",
+    imagePosition: "center 80%",
     name: "Baltit Fort",
+    kind: "History",
+    tagline: "The old royal seat above Karimabad.",
     text: "The centuries-old fort watching over Karimabad and the valley below.",
+    intro: [
+      "For centuries Baltit Fort was the home of the Mirs, the rulers of Hunza. It stands on a rocky shoulder above Karimabad, with Ultar glacier behind it and the whole valley spread out below.",
+      "The fort was carefully restored by the Aga Khan Trust for Culture and is now a museum. Local guides walk you through the old rooms, the royal kitchen and the watchtower, telling the story of the kingdom that once guarded this stretch of the Silk Road.",
+    ],
+    facts: [
+      { icon: "car", label: "From Karimabad", value: "A short walk up through the bazaar" },
+      { icon: "clock", label: "Time needed", value: "1–2 hours" },
+      { icon: "sun", label: "Best time", value: "Morning, April – October" },
+      { icon: "pin", label: "Where", value: "Karimabad, central Hunza" },
+    ],
+    highlights: [
+      "Guided tour of the restored rooms and royal quarters",
+      "View from the roof over Karimabad to Rakaposhi and Diran",
+      "Old Karimabad lanes and the bazaar on the walk up",
+      "Handicraft and gemstone shops near the gate",
+    ],
+    tips: [
+      "Visits inside are by guided tour; tickets are sold at the gate.",
+      "The last stretch is a steep walk — wear comfortable shoes.",
+      "Combine it with Altit Fort on the same day.",
+    ],
   },
   {
+    id: "altit-fort",
+    image: "/images/altit-fort.webp",
+    imagePosition: "center 25%",
+    name: "Altit Fort",
+    kind: "History",
+    tagline: "The oldest fort in the valley, high above the river.",
+    text: "Hunza's oldest fort, perched on a cliff above the river, with a royal garden.",
+    intro: [
+      "Altit Fort is older than Baltit and sits on the edge of a sheer cliff, high above the Hunza River. Its watchtower is believed to be one of the oldest buildings in the region.",
+      "Around the fort, the old village of Altit has been restored together with the community, and the Royal Garden of apricot and apple trees is a peaceful place to sit after the tour.",
+    ],
+    facts: [
+      { icon: "car", label: "From Karimabad", value: "≈ 10 minutes by car" },
+      { icon: "clock", label: "Time needed", value: "1–2 hours" },
+      { icon: "sun", label: "Best time", value: "April – October" },
+      { icon: "pin", label: "Where", value: "Altit village, below Karimabad" },
+    ],
+    highlights: [
+      "Guided tour of the fort and its ancient watchtower",
+      "The cliff-edge view straight down to the Hunza River",
+      "The Royal Garden, beautiful in apricot blossom season",
+      "A walk through the restored old village",
+    ],
+    tips: [
+      "Visits inside are by guided tour; tickets are sold at the gate.",
+      "Late March to April is the most beautiful time, when the orchards bloom.",
+    ],
+  },
+  {
+    id: "attabad-lake",
     name: "Attabad Lake",
+    kind: "Nature",
+    tagline: "Turquoise water between mountain walls.",
     text: "Turquoise water framed by steep mountain walls along the Karakoram Highway.",
+    image: "/images/mamtu.webp",
+    intro: [
+      "Attabad Lake was formed in 2010, when a huge landslide blocked the Hunza River. What began as a disaster became one of the most striking sights in Pakistan: a long, bright turquoise lake between steep rock walls.",
+      "The Karakoram Highway runs alongside it through a series of tunnels. Stop at the lakeside for a boat ride, tea with a view, or simply to watch the colour of the water change with the light.",
+    ],
+    facts: [
+      { icon: "car", label: "From Karimabad", value: "≈ 30–45 minutes by car" },
+      { icon: "clock", label: "Time needed", value: "Half a day" },
+      { icon: "sun", label: "Best time", value: "May – October, on a clear day" },
+      { icon: "pin", label: "Where", value: "On the KKH towards Gojal (Upper Hunza)" },
+    ],
+    highlights: [
+      "Boat and jet-ski rides on the lake",
+      "The KKH tunnels running along the shoreline",
+      "Lakeside cafés and viewpoints",
+      "Easy to combine with Passu Cones and Hussaini Bridge",
+    ],
+    tips: [
+      "The water is very cold all year — always wear a life jacket on a boat.",
+      "The colour is brightest around midday on a sunny day.",
+      "In winter the lake can partly freeze and boating stops.",
+    ],
   },
   {
+    id: "eagles-nest",
+    image: "/images/eagles-nest.webp",
     name: "Eagle's Nest",
+    kind: "Viewpoint",
+    tagline: "Sunrise and sunset over the Hunza peaks.",
     text: "A high viewpoint famous for sunrise and sunset over the Hunza peaks.",
+    intro: [
+      "Eagle's Nest sits high above Duikar village, on a ridge overlooking the Hunza and Nagar valleys. From the top you can see Rakaposhi, Diran, Ultar, Lady Finger and Golden Peak in one sweep.",
+      "Most people come for sunrise or sunset, when the snow peaks turn pink and gold while the valley below is still in shadow.",
+    ],
+    facts: [
+      { icon: "car", label: "From Karimabad", value: "≈ 30 minutes, steep road" },
+      { icon: "clock", label: "Time needed", value: "1–2 hours" },
+      { icon: "sun", label: "Best time", value: "Sunrise or sunset" },
+      { icon: "mountain", label: "Height", value: "≈ 2,900 m" },
+    ],
+    highlights: [
+      "Panoramic view of Rakaposhi, Diran, Ultar and Lady Finger",
+      "Golden light on the peaks at sunrise and sunset",
+      "The rock formations along the ridge",
+      "Duikar village and its terraced fields",
+    ],
+    tips: [
+      "The road is steep and narrow — a jeep or an experienced local driver is best.",
+      "It gets cold at the top, even in summer, so bring a warm layer.",
+      "Leave before dawn for sunrise; we can arrange a driver.",
+    ],
   },
   {
+    id: "passu-cones",
+    image: "/images/passu-cones.webp",
     name: "Passu Cones",
+    kind: "Nature",
+    tagline: "The cathedral spires of Upper Hunza.",
     text: "The jagged, cathedral-like spires of Upper Hunza — an unforgettable drive.",
+    intro: [
+      "The Passu Cones — the jagged peaks of Tupopdan — rise like the spires of a cathedral above the village of Passu in Gojal, Upper Hunza. They are one of the most photographed mountain views in Pakistan.",
+      "The drive there along the Karakoram Highway passes Attabad Lake, and nearby you can see Passu Glacier and walk onto the famous Hussaini suspension bridge over the Hunza River.",
+    ],
+    facts: [
+      { icon: "car", label: "From Karimabad", value: "≈ 1.5 hours by car" },
+      { icon: "clock", label: "Time needed", value: "Full day with Attabad Lake" },
+      { icon: "sun", label: "Best time", value: "May – October" },
+      { icon: "pin", label: "Where", value: "Passu village, Gojal (Upper Hunza)" },
+    ],
+    highlights: [
+      "The classic view of the Cones from the KKH",
+      "Hussaini suspension bridge over the Hunza River",
+      "Passu Glacier and short walks around the village",
+      "Apricot and apple orchards of Gojal",
+    ],
+    tips: [
+      "Make it a day trip: Attabad Lake, Hussaini Bridge and Passu together.",
+      "The Hussaini bridge has wide gaps between its planks — only cross if you are comfortable with heights.",
+    ],
+  },
+  {
+    id: "khunjerab-pass",
+    image: "/images/khunjerab-pass.webp",
+    imagePosition: "center 40%",
+    name: "Khunjerab Pass",
+    kind: "Adventure",
+    tagline: "The top of the Karakoram Highway, at the China border.",
+    text: "The high border crossing with China, through Khunjerab National Park.",
+    intro: [
+      "At around 4,700 metres, Khunjerab Pass is the highest point of the Karakoram Highway and one of the highest paved border crossings in the world, where Pakistan meets China.",
+      "The road climbs through Khunjerab National Park, home to yaks, ibex and the rare snow leopard. At the top, snow can lie on the ground even in summer and the air is thin and cold.",
+    ],
+    facts: [
+      { icon: "car", label: "From Karimabad", value: "≈ 3.5–4 hours each way" },
+      { icon: "clock", label: "Time needed", value: "Full day" },
+      { icon: "calendar", label: "Open", value: "Usually May – November" },
+      { icon: "mountain", label: "Height", value: "≈ 4,700 m" },
+    ],
+    highlights: [
+      "The border gate between Pakistan and China",
+      "Khunjerab National Park and its wildlife",
+      "Yaks grazing near the top",
+      "Sost and the high villages of Gojal on the way",
+    ],
+    tips: [
+      "Start early — it is a long day.",
+      "The altitude is very high: walk slowly and drink water. Not advised with heart or breathing problems.",
+      "A national park fee is charged at the entrance; carry your ID or passport.",
+      "The pass closes in winter — ask us whether it is open before you plan the trip.",
+    ],
   },
 ];
+
+export const findPlace = (id) => EXPLORE.find((p) => p.id === id);
 
 export const GALLERY = [
   { src: "/images/hero.webp", alt: "Hunza Orchard Heights with mountains behind", size: "tall" },

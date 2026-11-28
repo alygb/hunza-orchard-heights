@@ -9,6 +9,7 @@ import NotFound from "./site/pages/NotFound";
 import PrivacyPage from "./site/pages/PrivacyPage";
 import FaqPage from "./site/pages/FaqPage";
 import PayPage from "./site/pages/PayPage";
+import PlacePage from "./site/pages/PlacePage";
 
 import { applyMeta } from "./site/seo";
 
@@ -22,6 +23,7 @@ import { applyMeta } from "./site/seo";
    /privacy             → privacy policy
    /faq                 → questions & answers
    /pay                 → deposit payment details
+   /explore/:id         → one place to visit (Baltit Fort, Attabad Lake…)
 */
 /* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
 function App({ url }) {
@@ -41,6 +43,7 @@ function App({ url }) {
   if (path === "/privacy") return <PrivacyPage />;
   if (path === "/faq") return <FaqPage />;
   if (path === "/pay") return <PayPage />;
+  if (section === "explore" && id) return <PlacePage placeId={id} />;
 
   return <NotFound />;
 }

@@ -4,7 +4,7 @@
    and by the build-time pre-renderer (scripts/prerender.mjs).
 ===================================================== */
 
-import { AMENITIES, CATEGORIES, FAQS, HIGHEST_PRICE, HOTEL, LOWEST_PRICE, RATING, findCategory, formatPKR } from "./data";
+import { AMENITIES, CATEGORIES, EXPLORE, FAQS, HIGHEST_PRICE, HOTEL, LOWEST_PRICE, RATING, findCategory, findPlace, formatPKR } from "./data";
 
 // TODO: set this to the live domain once you have one (no trailing slash).
 export const SITE_URL = "https://hunzaorchardheights.com";
@@ -15,7 +15,7 @@ const DEFAULT_IMAGE = "/images/og-image.jpg";
 export const PRIVATE_ROUTES = ["/pay"];
 
 /* Every page that is pre-rendered and listed in sitemap.xml */
-export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), "/booking", "/faq", "/privacy"];
+export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), ...EXPLORE.map((p) => `/explore/${p.id}`), "/booking", "/faq", "/privacy"];
 
 /* Title, description and preview image for a path */
 export function getMeta(path) {
@@ -49,6 +49,15 @@ export function getMeta(path) {
       title: `${room.name} · ${HOTEL.name}, Hunza`,
       description: `${room.description} ${room.views.join(", ")}. Up to ${room.guests} guests, from ${formatPKR(room.price)} per night.`,
       image: room.image,
+    };
+  }
+
+  const place = section === "explore" && findPlace(id);
+  if (place) {
+    return {
+      title: `${place.name}, Hunza · Things to Do near ${HOTEL.name}`,
+      description: `${place.text} How to get there, best time to visit and tips from the team at ${HOTEL.name}.`,
+      image: place.image ?? DEFAULT_IMAGE,
     };
   }
 

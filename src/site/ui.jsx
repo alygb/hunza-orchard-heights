@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIES, HOTEL, LOWEST_PRICE, addDays, formatPKR, formatUSD, priceToday, todayISO } from "./data";
+import { CATEGORIES, EXPLORE, HOTEL, LOWEST_PRICE, addDays, formatPKR, formatUSD, priceToday, todayISO } from "./data";
 import { IMAGE_VARIANTS } from "./images";
 import { scrollBehavior } from "./hooks";
 
@@ -221,16 +221,17 @@ export function StaySearch({ categoryId, variant = "bar", initial = {} }) {
    FOOTER + MOBILE BOOK BAR
 ===================================================== */
 
-export function SiteFooter() {
+/* `cta={false}` hides the big "Book your stay" banner (used on the booking page itself) */
+export function SiteFooter({ cta = true }) {
   return (
     <footer className="footer">
-      <div className="footer-cta">
+      {cta && <div className="footer-cta">
         <p className="eyebrow eyebrow-light">Your window to Rakaposhi</p>
         <h2>Come and stay <em>a little longer.</em></h2>
         <a href="/booking" className="btn btn-accent">
           Book your stay <Icon name="arrow" />
         </a>
-      </div>
+      </div>}
 
       <div className="footer-grid">
         <div className="footer-brand">
@@ -248,6 +249,13 @@ export function SiteFooter() {
           <a href="/rooms">All rooms & suites</a>
           {CATEGORIES.slice(0, 4).map((c) => (
             <a key={c.id} href={`/category/${c.id}`}>{c.name}</a>
+          ))}
+        </div>
+
+        <div className="footer-col">
+          <h4>Explore Hunza</h4>
+          {EXPLORE.map((p) => (
+            <a key={p.id} href={`/explore/${p.id}`}>{p.name}</a>
           ))}
         </div>
 

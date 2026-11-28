@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   CATEGORIES, HOTEL, PRICE_INCLUDES, addDays, stayTotal, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
-import { Img, Icon, RoomCard, SiteNav } from "../ui";
+import { Img, Icon, RoomCard, SiteFooter, SiteNav } from "../ui";
 import { scrollBehavior, useReveal } from "../hooks";
 import NotFound from "./NotFound";
 import { track } from "../analytics";
@@ -240,6 +240,7 @@ export default function BookingPage({ categoryId }) {
             </a>
           </div>
         </main>
+        <SiteFooter cta={false} />
       </div>
     );
   }
@@ -484,6 +485,7 @@ export default function BookingPage({ categoryId }) {
           </div>
         </aside>
       </div>
+      <SiteFooter cta={false} />
     </div>
   );
 }

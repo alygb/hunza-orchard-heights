@@ -306,10 +306,13 @@ export default function Home() {
           </div>
           <ol className="explore-list">
             {EXPLORE.map((p, i) => (
-              <li key={p.name} className="reveal">
-                <span>{String(i + 1).padStart(2, "0")}</span>
-                <h3>{p.name}</h3>
-                <p>{p.text}</p>
+              <li key={p.id} className="reveal">
+                <a href={`/explore/${p.id}`} className="explore-link">
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <h3>{p.name}</h3>
+                  <p>{p.text}</p>
+                  <em className="explore-more">Discover <Icon name="arrow" size={15} /></em>
+                </a>
               </li>
             ))}
           </ol>

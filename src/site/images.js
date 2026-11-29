@@ -3,6 +3,10 @@ export const IMAGE_VARIANTS = {
   "/images/altit-fort.webp": {
     "447": "/images/altit-fort.webp"
   },
+  "/images/autumn.webp": {
+    "640": "/images/autumn-640.webp",
+    "1280": "/images/autumn.webp"
+  },
   "/images/baltit-fort.webp": {
     "640": "/images/baltit-fort-640.webp",
     "1280": "/images/baltit-fort.webp",
@@ -56,7 +60,15 @@ export const IMAGE_VARIANTS = {
   "/images/royal-suite.webp": {
     "493": "/images/royal-suite.webp"
   },
+  "/images/spring.webp": {
+    "640": "/images/spring-640.webp",
+    "1280": "/images/spring.webp"
+  },
   "/images/standard-room.webp": {
     "493": "/images/standard-room.webp"
+  },
+  "/images/winter.webp": {
+    "640": "/images/winter-640.webp",
+    "1280": "/images/winter.webp"
   }
 };

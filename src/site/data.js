@@ -207,7 +207,7 @@ export const SEASONS = [
     months: "March – May",
     title: "Apricot blossom",
     text: "The valley turns white and pink as the orchards bloom against snow-capped peaks. The best time to see Hunza at its gentlest.",
-    image: "/images/orc.webp",
+    image: "/images/spring.webp",
   },
   {
     id: "summer",
@@ -223,7 +223,7 @@ export const SEASONS = [
     months: "September – November",
     title: "Gold on the poplars",
     text: "The poplars and orchards turn gold and red. The air is crisp and clear, and the mountain views are at their sharpest.",
-    image: "/images/peak.webp",
+    image: "/images/autumn.webp",
   },
   {
     id: "winter",
@@ -231,7 +231,7 @@ export const SEASONS = [
     months: "December – February",
     title: "Quiet and snow",
     text: "A silent, snow-dusted Hunza for travellers who want the mountains almost to themselves.",
-    image: "/images/front.webp",
+    image: "/images/winter.webp",
   },
 ];
 
@@ -428,6 +428,9 @@ export const GALLERY = [
   { src: "/images/front.webp", alt: "Front of Hunza Orchard Heights" },
   { src: "/images/mamtu.webp", alt: "Attabad Lake, Hunza" },
   { src: "/images/royal-suite.webp", alt: "Royal Suite interior" },
+  { src: "/images/spring.webp", alt: "Spring blossom" },
+  { src: "/images/autumn.webp", alt: "Autumn colours", size: "wide" },
+  { src: "/images/winter.webp", alt: "A snowy winter road", size: "wide" },
 ];
 
 /* ---------- helpers ---------- */

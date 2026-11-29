@@ -294,12 +294,12 @@ export default function Home() {
         </div>
 
         <div className="season-card" key={activeSeason.id} role="tabpanel">
-          <Img src={activeSeason.image} alt={`Hunza in ${activeSeason.name.toLowerCase()}`} loading="lazy" />
+          <Img src={activeSeason.image} alt={`${activeSeason.name}: ${activeSeason.title}`} loading="lazy" />
           <div className="season-card-text">
             <p className="eyebrow eyebrow-light">{activeSeason.months}</p>
             <h3>{activeSeason.title}</h3>
             <p>{activeSeason.text}</p>
-            <a href="/booking" className="btn btn-light">Plan a {activeSeason.name.toLowerCase()} stay <Icon name="arrow" /></a>
+            <a href="/booking" className="btn btn-light">Plan {/^[aeiou]/i.test(activeSeason.name) ? "an" : "a"} {activeSeason.name.toLowerCase()} stay <Icon name="arrow" /></a>
           </div>
         </div>
       </section>

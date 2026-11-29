@@ -616,18 +616,15 @@ export const PACKAGES = [
 
 /* =====================================================
    REVIEWS
-   Only real reviews from real guests — copied from Google or
-   TripAdvisor, or sent through the website's review form and
-   added to Supabase (site_content 'reviews') once checked.
+   Only real reviews from our own guests, sent through the website's
+   review form and added to Supabase (site_content 'reviews') once checked.
+   The average score on the home page is worked out from these.
    Example:
-   { name: "Sara", from: "Lahore", date: "October 2026", source: "Google",
+   { name: "Sara", from: "Lahore", date: "October 2026", stars: 5,
      text: "The view of Rakaposhi from our room was unforgettable..." },
 ===================================================== */
 
 export const REVIEWS = [];
-
-// Fill in once you have a Google or TripAdvisor rating, e.g. { value: 4.8, count: 37, source: "Google", url: "https://g.page/..." }
-export const RATING = { value: null, count: null, source: "Google", url: "" };
 
 export const formatUSD = (pkr) => `≈ US$${Math.round(pkr / PKR_PER_USD).toLocaleString("en-US")}`;
 
@@ -802,7 +799,7 @@ Object.defineProperty(POLICIES.find((x) => x.title === "Payment").items, 0, {
    default written in this file.
 ===================================================== */
 
-export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "reviews", "rating", "payment", "rooms", "seasons"];
+export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "reviews", "payment", "rooms", "seasons"];
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 const text = (v, max = 2000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -811,7 +808,7 @@ const replaceAll = (arr, items) => arr.splice(0, arr.length, ...items);
 /* Apply a { key: value } map from site_content. Unknown or malformed values are ignored. */
 export function applyContent(content) {
   if (!isObj(content)) return;
-  const { contact, rates, roads, services, packages, reviews, rating, payment, rooms, seasons } = content;
+  const { contact, rates, roads, services, packages, reviews, payment, rooms, seasons } = content;
 
   if (isObj(contact)) {
     if (text(contact.phone)) HOTEL.phone = text(contact.phone, 40);
@@ -872,19 +869,10 @@ export function applyContent(content) {
   if (pkg) replaceAll(PACKAGES, pkg);
 
   const rev = list(reviews, (x) => text(x.name) && text(x.text) && {
-    name: text(x.name, 60), from: text(x.from, 60), date: text(x.date, 40), source: text(x.source, 40), text: text(x.text, 1200),
+    name: text(x.name, 60), from: text(x.from, 60), date: text(x.date, 40), text: text(x.text, 1200),
     stars: [1, 2, 3, 4, 5].includes(Number(x.stars)) ? Number(x.stars) : null,
   });
   if (rev) replaceAll(REVIEWS, rev);
-
-  if (isObj(rating)) {
-    const value = Number(rating.value);
-    const count = Number(rating.count);
-    RATING.value = value >= 1 && value <= 5 ? Math.round(value * 10) / 10 : null;
-    RATING.count = Number.isInteger(count) && count > 0 ? count : null;
-    RATING.source = text(rating.source, 40) || "Google";
-    RATING.url = /^https:\/\//.test(rating.url ?? "") ? text(rating.url, 500) : "";
-  }
 
   if (isObj(payment)) {
     for (const k of ["bank", "jazzcash", "easypaisa"]) {
@@ -910,7 +898,6 @@ export function currentContent() {
     services: SERVICES.map((x) => ({ ...x })),
     packages: PACKAGES.map((x) => ({ ...x })),
     reviews: REVIEWS.map((x) => ({ ...x })),
-    rating: { ...RATING },
     payment: {
       bank: { ...DEPOSIT.bank },
       jazzcash: { ...DEPOSIT.jazzcash },

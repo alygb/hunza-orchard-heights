@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FAQS, HOTEL, RATING, REVIEWS, whatsappLink } from "./data";
+import { FAQS, HOTEL, REVIEWS, whatsappLink } from "./data";
 import { Icon } from "./ui";
 import { sendReview } from "./bookingApi";
 import { track } from "./analytics";
@@ -107,42 +107,95 @@ function ReviewForm() {
   );
 }
 
+/* Average score and star breakdown, worked out from our own guests' reviews */
+function reviewSummary(reviews) {
+  const rated = reviews.filter((r) => r.stars);
+  const average = rated.length ? rated.reduce((n, r) => n + r.stars, 0) / rated.length : null;
+  const counts = [5, 4, 3, 2, 1].map((star) => ({ star, count: rated.filter((r) => r.stars === star).length }));
+  return { average, rated: rated.length, counts };
+}
+
 export function ReviewsSection() {
+  const hasReviews = REVIEWS.length > 0;
+  const [opened, setOpened] = useState(false);
+  const formOpen = opened || !hasReviews;
+  const { average, rated, counts } = reviewSummary(REVIEWS);
+
+  const openForm = () => {
+    setOpened(true);
+    requestAnimationFrame(() => document.getElementById("write-review")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
   return (
     <section className="section reviews" id="reviews">
       <div className="section-head reveal">
         <div>
           <p className="eyebrow">Guest reviews</p>
-          <h2>In their <em>words.</em></h2>
+          <h2>What our guests <em>say.</em></h2>
         </div>
-        {RATING.value ? (
-          <a className="rating-badge section-head-side" href={RATING.url || undefined} target="_blank" rel="noopener noreferrer">
-            <strong>{RATING.value.toFixed(1)}</strong>
-            <Stars value={RATING.value} />
-            <small>{RATING.count} reviews on {RATING.source}</small>
-          </a>
-        ) : (
-          <p className="muted section-head-side">What guests say about their stay at {HOTEL.short}.</p>
-        )}
+        <p className="muted section-head-side">Written by guests who have stayed at {HOTEL.short}.</p>
       </div>
 
-      {REVIEWS.length > 0 && (
-        <div className="review-grid">
-          {REVIEWS.map((r) => (
-            <figure key={r.name + r.text.slice(0, 20)} className="review-card reveal">
-              {r.stars && <Stars value={r.stars} />}
-              <blockquote>“{r.text}”</blockquote>
-              <figcaption>
-                <strong>{r.name}</strong>
-                <span>{[r.from, r.date, r.source && `via ${r.source}`].filter(Boolean).join(" · ")}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      )}
+      <div className={`reviews-layout ${hasReviews ? "" : "is-empty"}`}>
+        <aside className="review-summary reveal">
+          {average ? (
+            <>
+              <strong className="review-score">{average.toFixed(1)}</strong>
+              <Stars value={average} size={20} />
+              <p className="review-based">Based on {rated} guest {rated === 1 ? "review" : "reviews"}</p>
+              <ul className="review-bars">
+                {counts.map(({ star, count }) => (
+                  <li key={star}>
+                    <span>{star} <Icon name="star" size={12} /></span>
+                    <i><b style={{ width: `${(count / rated) * 100}%` }} /></i>
+                    <span>{count}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <span className="review-empty-icon"><Icon name="star" size={28} /></span>
+              <h3>{hasReviews ? "Guest reviews" : "No reviews yet"}</h3>
+              <p className="muted">
+                {hasReviews
+                  ? `${REVIEWS.length} ${REVIEWS.length === 1 ? "guest has" : "guests have"} shared their stay.`
+                  : "Be the first guest to share your experience of staying with us."}
+              </p>
+            </>
+          )}
+          {!formOpen && (
+            <button type="button" className="btn btn-primary btn-block" onClick={openForm}>
+              Write a review <Icon name="arrow" />
+            </button>
+          )}
+        </aside>
 
-      <div className={`review-share reveal ${REVIEWS.length ? "" : "is-first"}`}>
-        <ReviewForm />
+        <div className="review-main">
+          {hasReviews && (
+            <div className="review-grid">
+              {REVIEWS.map((r) => (
+                <figure key={r.name + r.text.slice(0, 20)} className="review-card reveal">
+                  <figcaption>
+                    <span className="review-avatar" aria-hidden="true">{r.name.trim().charAt(0).toUpperCase()}</span>
+                    <span>
+                      <strong>{r.name}</strong>
+                      <small>{[r.from, r.date].filter(Boolean).join(" · ") || "Guest"}</small>
+                    </span>
+                  </figcaption>
+                  {r.stars && <Stars value={r.stars} />}
+                  <blockquote>“{r.text}”</blockquote>
+                </figure>
+              ))}
+            </div>
+          )}
+
+          {formOpen && (
+            <div className="review-share" id="write-review">
+              <ReviewForm />
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -11,6 +11,7 @@ import FaqPage from "./site/pages/FaqPage";
 import PayPage from "./site/pages/PayPage";
 import PlacePage from "./site/pages/PlacePage";
 import ContactPage from "./site/pages/ContactPage";
+import DiningPage from "./site/pages/DiningPage";
 import { FloatingContact } from "./site/ui";
 
 import { applyMeta } from "./site/seo";
@@ -27,6 +28,7 @@ import { applyMeta } from "./site/seo";
    /pay                 → deposit payment details
    /explore/:id         → one place to visit (Baltit Fort, Attabad Lake…)
    /contact             → contact details, message form and map
+   /dining              → restaurant menu and table reservation
 */
 function Routes({ path }) {
   const [, section, id] = path.split("/");
@@ -44,6 +46,7 @@ function Routes({ path }) {
   if (path === "/pay") return <PayPage />;
   if (section === "explore" && id) return <PlacePage placeId={id} />;
   if (path === "/contact") return <ContactPage />;
+  if (path === "/dining") return <DiningPage />;
 
   return <NotFound />;
 }

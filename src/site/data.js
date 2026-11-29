@@ -465,6 +465,80 @@ export const prettyDate = (iso) =>
     : "—";
 
 /* =====================================================
+   DINING — restaurant menu shown on /dining
+   TODO: these are typical dishes for each cuisine. Check every
+   dish matches what the kitchen actually serves, and remove or
+   add dishes freely. `veg: true` shows a "Vegetarian" mark.
+===================================================== */
+
+export const CUISINES = [
+  {
+    id: "hunza",
+    name: "Local Hunza",
+    icon: "mountain",
+    intro: "Traditional recipes from the valley, made with apricots, walnuts, buckwheat and fresh mountain produce.",
+    dishes: [
+      { name: "Chapshoro", text: "Hunza's famous pie — crisp bread filled with spiced minced meat, onion and green chilli." },
+      { name: "Mamtu", text: "Steamed dumplings filled with minced meat and onion, served with a tangy chutney." },
+      { name: "Diram Phitti", text: "Bread made from sprouted wheat flour, served warm with apricot-kernel oil.", veg: true },
+      { name: "Hareesa", text: "A slow-cooked winter dish of wheat and meat, finished with butter." },
+      { name: "Giyaling", text: "Thin buckwheat pancakes, eaten with apricot oil or local honey.", veg: true },
+      { name: "Daudo", text: "Hearty noodle soup with vegetables and herbs — perfect on a cold evening.", veg: true },
+      { name: "Molida", text: "Torn bread with dried cheese (burus), onion and herbs.", veg: true },
+      { name: "Apricot & walnut cake", text: "A local favourite, baked with Hunza apricots and walnuts.", veg: true },
+    ],
+  },
+  {
+    id: "pakistani",
+    name: "Pakistani",
+    icon: "flame",
+    intro: "Classic dishes from across Pakistan, cooked fresh to order in the karahi and on the grill.",
+    dishes: [
+      { name: "Chicken Karahi", text: "Chicken cooked in a wok with tomato, ginger, green chilli and fresh coriander." },
+      { name: "Mutton Karahi", text: "Tender mutton in a rich tomato and black-pepper masala." },
+      { name: "Chicken Biryani", text: "Fragrant basmati rice layered with spiced chicken, served with raita." },
+      { name: "Chicken Handi", text: "A creamy, mildly spiced curry cooked in a clay pot." },
+      { name: "Seekh Kebab", text: "Minced meat kebabs grilled over charcoal, with mint chutney." },
+      { name: "Daal Mash", text: "Buttery white lentils tempered with garlic and cumin.", veg: true },
+      { name: "Mix Vegetable", text: "Seasonal vegetables cooked home-style.", veg: true },
+      { name: "Naan & Roti", text: "Fresh from the tandoor — plain, butter or garlic.", veg: true },
+    ],
+  },
+  {
+    id: "chinese",
+    name: "Chinese",
+    icon: "dish",
+    intro: "Pakistani-Chinese favourites — warming, flavourful and loved by families.",
+    dishes: [
+      { name: "Hot & Sour Soup", text: "A warming soup with chicken, egg and vegetables." },
+      { name: "Chicken Corn Soup", text: "Smooth, comforting soup with shredded chicken and sweet corn." },
+      { name: "Chicken Manchurian", text: "Crispy chicken in a tangy soy, garlic and tomato sauce." },
+      { name: "Chilli Chicken", text: "Chicken tossed with capsicum, onion and green chilli." },
+      { name: "Sweet & Sour Chicken", text: "Golden chicken with pineapple, peppers and a sweet-sour glaze." },
+      { name: "Chicken Chow Mein", text: "Stir-fried noodles with chicken and crunchy vegetables." },
+      { name: "Egg Fried Rice", text: "Wok-fried rice with egg and spring onion.", veg: true },
+      { name: "Vegetable Chow Mein", text: "Stir-fried noodles with seasonal vegetables.", veg: true },
+    ],
+  },
+  {
+    id: "continental",
+    name: "Continental",
+    icon: "cup",
+    intro: "Familiar international dishes for guests who want something lighter or from home.",
+    dishes: [
+      { name: "Grilled Trout", text: "Local river trout, grilled with lemon butter and served with vegetables." },
+      { name: "Grilled Chicken", text: "Herb-marinated chicken breast with mashed potato and pepper sauce." },
+      { name: "Beef Steak", text: "Pan-seared steak with mushroom or black-pepper sauce." },
+      { name: "Chicken Alfredo Pasta", text: "Fettuccine in a creamy parmesan sauce with grilled chicken." },
+      { name: "Club Sandwich", text: "Triple-decker with chicken, egg and fresh salad, served with fries." },
+      { name: "Cream of Mushroom Soup", text: "Smooth, rich soup with garlic bread.", veg: true },
+      { name: "Garden Salad", text: "Fresh greens and vegetables from the valley with a light dressing.", veg: true },
+      { name: "French Fries", text: "Crisp golden fries.", veg: true },
+    ],
+  },
+];
+
+/* =====================================================
    LOCATION & DIRECTIONS
    TODO: set `mapQuery` to the hotel's exact Google Maps name or
    coordinates (e.g. "36.3167,74.6500") so the pin lands precisely.

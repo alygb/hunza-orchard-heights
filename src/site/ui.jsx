@@ -84,7 +84,7 @@ export function Img({ src, sizes = "100vw", ...rest }) {
 const NAV = [
   { href: "/rooms", label: "Rooms & Suites" },
   { href: "/#views", label: "The Views" },
-  { href: "/#dining", label: "Dining" },
+  { href: "/dining", label: "Dining" },
   { href: "/#seasons", label: "Seasons" },
   { href: "/#explore", label: "Explore" },
   { href: "/#location", label: "Location" },

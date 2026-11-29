@@ -15,7 +15,7 @@ const DEFAULT_IMAGE = "/images/og-image.jpg";
 export const PRIVATE_ROUTES = ["/pay"];
 
 /* Every page that is pre-rendered and listed in sitemap.xml */
-export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), ...EXPLORE.map((p) => `/explore/${p.id}`), "/booking", "/contact", "/faq", "/privacy"];
+export const ROUTES = ["/", "/rooms", ...CATEGORIES.map((c) => `/category/${c.id}`), ...EXPLORE.map((p) => `/explore/${p.id}`), "/booking", "/dining", "/contact", "/faq", "/privacy"];
 
 /* Title, description and preview image for a path */
 export function getMeta(path) {
@@ -96,6 +96,14 @@ export function getMeta(path) {
       description: `Payment details for your ${HOTEL.name} booking deposit.`,
       image: DEFAULT_IMAGE,
       noindex: true,
+    };
+  }
+
+  if (path === "/dining") {
+    return {
+      title: `Restaurant & Dining · ${HOTEL.name}, Hunza`,
+      description: `Local Hunza, Pakistani, Chinese and Continental food with mountain views at ${HOTEL.name}. See the menu and reserve a table.`,
+      image: "/images/orc.webp",
     };
   }
 

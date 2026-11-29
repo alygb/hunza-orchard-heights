@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CATEGORIES, EXPLORE, GALLERY, HOTEL, LOCATION, PACKAGES, POLICIES, SEASONS, SERVICES, VIEWS,
+  CATEGORIES, CUISINES, EXPLORE, GALLERY, HOTEL, LOCATION, PACKAGES, POLICIES, SEASONS, SERVICES, VIEWS,
   directionsUrl, formatPKR, mapEmbedUrl, priceToday, roomsWithView, whatsappLink,
 } from "../data";
 import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, StaySearch } from "../ui";
@@ -185,20 +185,32 @@ export default function Home() {
       {/* ============ DINING ============ */}
       <section className="dining" id="dining">
         <div className="dining-media reveal">
-          <Img src="/images/front.webp" alt="Hunza Orchard Heights" loading="lazy" sizes="(max-width: 1024px) 100vw, 50vw" />
+          <Img src="/images/orc.webp" alt="Hunza Orchard Heights and its lawns" loading="lazy" sizes="(max-width: 1024px) 100vw, 50vw" />
         </div>
         <div className="dining-text reveal">
-          <p className="eyebrow">Dining</p>
+          <p className="eyebrow">Restaurant & dining</p>
           <h2>Taste the <em>valley.</em></h2>
           <p className="lead">
-            Meals at Orchard Heights are slow, generous and seasonal — with a view of
-            the mountains from the table.
+            Four kitchens under one roof — enjoy traditional Hunza recipes, Pakistani favourites, Chinese and
+            Continental dishes, all with a view of the mountains.
           </p>
-          <dl className="dining-list">
-            <div><dt>Local flavours</dt><dd>The taste and warmth of traditional Hunza cuisine.</dd></div>
-            <div><dt>Breakfast</dt><dd>Start the day with a mountain view before heading out.</dd></div>
-            <div><dt>Room service</dt><dd>Dine privately in your room whenever you prefer.</dd></div>
-          </dl>
+          <ul className="dining-cuisines">
+            {CUISINES.map((c) => (
+              <li key={c.id}>
+                <a href={`/dining#menu`}>
+                  <Icon name={c.icon} size={22} stroke={1.5} />
+                  <span>
+                    <strong>{c.name}</strong>
+                    <small>{c.dishes.slice(0, 3).map((d) => d.name).join(" · ")}</small>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="dining-actions">
+            <a href="/dining" className="btn btn-primary">See the menu <Icon name="arrow" /></a>
+            <a href="/dining#reserve" className="btn btn-outline">Reserve a table</a>
+          </div>
         </div>
       </section>
 

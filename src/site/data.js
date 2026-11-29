@@ -614,18 +614,6 @@ export const PACKAGES = [
   },
 ];
 
-/* =====================================================
-   REVIEWS
-   Only real reviews from our own guests, sent through the website's
-   review form and added to Supabase (site_content 'reviews') once checked.
-   The average score on the home page is worked out from these.
-   Example:
-   { name: "Sara", from: "Lahore", date: "October 2026", stars: 5,
-     text: "The view of Rakaposhi from our room was unforgettable..." },
-===================================================== */
-
-export const REVIEWS = [];
-
 export const formatUSD = (pkr) => `≈ US$${Math.round(pkr / PKR_PER_USD).toLocaleString("en-US")}`;
 
 /* =====================================================
@@ -799,7 +787,7 @@ Object.defineProperty(POLICIES.find((x) => x.title === "Payment").items, 0, {
    default written in this file.
 ===================================================== */
 
-export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "reviews", "payment", "rooms", "seasons"];
+export const CONTENT_KEYS = ["contact", "rates", "roads", "services", "packages", "payment", "rooms", "seasons"];
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 const text = (v, max = 2000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -808,7 +796,7 @@ const replaceAll = (arr, items) => arr.splice(0, arr.length, ...items);
 /* Apply a { key: value } map from site_content. Unknown or malformed values are ignored. */
 export function applyContent(content) {
   if (!isObj(content)) return;
-  const { contact, rates, roads, services, packages, reviews, payment, rooms, seasons } = content;
+  const { contact, rates, roads, services, packages, payment, rooms, seasons } = content;
 
   if (isObj(contact)) {
     if (text(contact.phone)) HOTEL.phone = text(contact.phone, 40);
@@ -868,12 +856,6 @@ export function applyContent(content) {
   const pkg = list(packages, (x) => text(x.title) && { season: text(x.season, 60), title: text(x.title, 80), text: text(x.text, 400) });
   if (pkg) replaceAll(PACKAGES, pkg);
 
-  const rev = list(reviews, (x) => text(x.name) && text(x.text) && {
-    name: text(x.name, 60), from: text(x.from, 60), date: text(x.date, 40), text: text(x.text, 1200),
-    stars: [1, 2, 3, 4, 5].includes(Number(x.stars)) ? Number(x.stars) : null,
-  });
-  if (rev) replaceAll(REVIEWS, rev);
-
   if (isObj(payment)) {
     for (const k of ["bank", "jazzcash", "easypaisa"]) {
       if (!isObj(payment[k])) continue;
@@ -897,7 +879,6 @@ export function currentContent() {
     roads: ROADS.map((r) => ({ id: r.id, name: r.name, status: r.status, note: r.note, updated: r.updated })),
     services: SERVICES.map((x) => ({ ...x })),
     packages: PACKAGES.map((x) => ({ ...x })),
-    reviews: REVIEWS.map((x) => ({ ...x })),
     payment: {
       bank: { ...DEPOSIT.bank },
       jazzcash: { ...DEPOSIT.jazzcash },

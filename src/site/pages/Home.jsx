@@ -7,7 +7,7 @@ import { Img, Icon, Lightbox, MobileBookBar, RoomCard, SiteFooter, SiteNav, Stay
 import { scrollBehavior, useReveal, useHashScroll } from "../hooks";
 import { track } from "../analytics";
 import { Conditions } from "../widgets";
-import { FaqSection, ReviewsSection } from "../sections";
+import { FaqSection } from "../sections";
 import { useHunzaWeather } from "../weather";
 
 function useHunzaTime() {
@@ -181,9 +181,6 @@ export default function Home() {
           {CATEGORIES.map((room) => <RoomCard key={room.id} room={room} />)}
         </div>
       </section>
-
-      {/* ============ REVIEWS ============ */}
-      <ReviewsSection />
 
       {/* ============ DINING ============ */}
       <section className="dining" id="dining">

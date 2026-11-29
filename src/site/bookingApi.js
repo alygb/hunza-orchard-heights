@@ -36,21 +36,3 @@ export async function saveBooking(payload) {
   }
 }
 
-/* Sends a guest review from the website form. It is stored in
-   review_submissions and only shown once it is added to the published reviews.
-   Returns { ok: true } or { ok: false, error } — never throws. */
-export async function sendReview({ name, from, stars, text }) {
-  if (!bookingApiEnabled) return { ok: false, error: "disabled" };
-  try {
-    const res = await fetch(`${URL.replace(/\/+$/, "")}/rest/v1/review_submissions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: KEY, Prefer: "return=minimal" },
-      body: JSON.stringify({ name, from_place: from || null, stars, text }),
-    });
-    if (res.ok) return { ok: true };
-    const data = await res.json().catch(() => ({}));
-    return { ok: false, error: data.message || `Error ${res.status}` };
-  } catch {
-    return { ok: false, error: "network" };
-  }
-}

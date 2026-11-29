@@ -89,7 +89,6 @@ const NAV = [
   { href: "/#explore", label: "Explore" },
   { href: "/#location", label: "Location" },
   { href: "/#gallery", label: "Gallery" },
-  { href: "/#reviews", label: "Reviews" },
   { href: "/contact", label: "Contact" },
 ];
 

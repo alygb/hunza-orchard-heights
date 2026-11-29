@@ -10,6 +10,8 @@ import PrivacyPage from "./site/pages/PrivacyPage";
 import FaqPage from "./site/pages/FaqPage";
 import PayPage from "./site/pages/PayPage";
 import PlacePage from "./site/pages/PlacePage";
+import ContactPage from "./site/pages/ContactPage";
+import { FloatingContact } from "./site/ui";
 
 import { applyMeta } from "./site/seo";
 
@@ -24,13 +26,10 @@ import { applyMeta } from "./site/seo";
    /faq                 → questions & answers
    /pay                 → deposit payment details
    /explore/:id         → one place to visit (Baltit Fort, Attabad Lake…)
+   /contact             → contact details, message form and map
 */
-/* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
-function App({ url }) {
-  const path = (url ?? window.location.pathname).replace(/\/+$/, "") || "/";
+function Routes({ path }) {
   const [, section, id] = path.split("/");
-
-  useEffect(() => applyMeta(path), [path]);
 
   if (path === "/") return <Home />;
   if (section === "rooms" && !id) return <RoomsPage />;
@@ -44,8 +43,23 @@ function App({ url }) {
   if (path === "/faq") return <FaqPage />;
   if (path === "/pay") return <PayPage />;
   if (section === "explore" && id) return <PlacePage placeId={id} />;
+  if (path === "/contact") return <ContactPage />;
 
   return <NotFound />;
+}
+
+/* `url` is passed in by the build-time pre-renderer; in the browser it comes from the address bar */
+function App({ url }) {
+  const path = (url ?? window.location.pathname).replace(/\/+$/, "") || "/";
+
+  useEffect(() => applyMeta(path), [path]);
+
+  return (
+    <>
+      <Routes path={path} />
+      <FloatingContact />
+    </>
+  );
 }
 
 export default App;

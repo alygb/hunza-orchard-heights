@@ -176,3 +176,77 @@ export function validate(
     },
   };
 }
+
+/* =====================================================
+   Room requests — a guest asks about a room type that is fully booked.
+   Same stay details as a booking; email is optional, no price is stored.
+===================================================== */
+export type RoomRequest = {
+  room_id: string;
+  room_name: string;
+  rooms: number;
+  check_in: string;
+  check_out: string;
+  adults: number;
+  children: number;
+  guest_name: string;
+  guest_phone: string;
+  guest_email: string | null;
+  message: string | null;
+  reason: "asked" | "sold_out";
+  available: string[];
+};
+
+export function validateRequest(
+  input: Record<string, unknown>,
+  today: string = todayInPakistan(),
+  content?: SiteContent,
+): { request?: Omit<RoomRequest, "available">; error?: string } {
+  const live = effectiveRates(content);
+  const roomId = str(input.roomId, 60);
+  const checkIn = str(input.checkIn, 10);
+  const checkOut = str(input.checkOut, 10);
+  const adults = int(input.adults);
+  const children = int(input.children ?? 0);
+  const rooms = int(input.rooms ?? 1);
+  const name = str(input.name, 120);
+  const phone = str(input.phone, 30);
+  const email = str(input.email, 160);
+  const message = str(input.message, 1000);
+
+  const rate = live.rooms[roomId];
+  if (!rate) return { error: "Unknown room." };
+  if (!DATE_RE.test(checkIn) || !DATE_RE.test(checkOut)) return { error: "Invalid dates." };
+  if (checkIn < today) return { error: "Check-in date is in the past." };
+  const nights = nightsBetween(checkIn, checkOut);
+  if (!(nights >= 1 && nights <= 60)) return { error: "Stays must be 1 to 60 nights." };
+  if (!(adults >= 1 && adults <= 12) || !(children >= 0 && children <= 8)) return { error: "Invalid number of guests." };
+  if (!(rooms >= 1 && rooms <= 3)) return { error: "Invalid number of rooms." };
+  if (!name) return { error: "Name is required." };
+  if (phone.replace(/\D/g, "").length < 7) return { error: "A valid phone number is required." };
+  if (email && !EMAIL_RE.test(email)) return { error: "Please check your email address." };
+
+  return {
+    request: {
+      room_id: roomId,
+      room_name: rate.name,
+      rooms,
+      check_in: checkIn,
+      check_out: checkOut,
+      adults,
+      children,
+      guest_name: name,
+      guest_phone: phone,
+      guest_email: email || null,
+      message: message || null,
+      reason: "asked",
+    },
+  };
+}
+
+/* Room types with enough free rooms for this many rooms, given rooms_taken() */
+export function freeTypes(live: LiveRates, taken: Record<string, number>, rooms = 1): string[] {
+  return Object.entries(live.rooms)
+    .filter(([id, r]) => r.units - (taken[id] ?? 0) >= rooms)
+    .map(([, r]) => r.name);
+}

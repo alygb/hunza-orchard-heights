@@ -1,6 +1,6 @@
 // Run: npx deno@2 test supabase/functions/_shared/booking.test.ts
 import { assertEquals } from "jsr:@std/assert@1";
-import { validate } from "./booking.ts";
+import { effectiveRates, freeTypes, validate, validateRequest } from "./booking.ts";
 
 const TODAY = "2026-11-25";
 const base = {
@@ -95,4 +95,28 @@ Deno.test("room types from the dashboard: inactive rejected, out-of-service redu
 Deno.test("new room type without a price can't be booked", () => {
   const rooms = [{ id: "new-type", name: "New", guests: 2, rooms: ["N1"], active: true }];
   assertEquals(validate({ ...base, roomId: "new-type" }, TODAY, { rooms }).error, "Unknown room.");
+});
+
+Deno.test("room request: email optional, phone required", () => {
+  const { request, error } = validateRequest({ ...base, email: "", message: "Any room is fine" }, TODAY);
+  assertEquals(error, undefined);
+  assertEquals(request?.guest_email, null);
+  assertEquals(request?.room_name, "Deluxe Plus");
+  assertEquals(request?.message, "Any room is fine");
+  assertEquals(validateRequest({ ...base, phone: "1" }, TODAY).error, "A valid phone number is required.");
+  assertEquals(validateRequest({ ...base, email: "nope" }, TODAY).error, "Please check your email address.");
+  assertEquals(validateRequest({ ...base, roomId: "penthouse" }, TODAY).error, "Unknown room.");
+});
+
+Deno.test("free room types leave out full ones", () => {
+  const live = effectiveRates({
+    rooms: [
+      { id: "family", name: "Family Room", guests: 4, rooms: ["401", "402", "403"] },
+      { id: "deluxe", name: "Deluxe", guests: 2, rooms: ["501", "502"], outOfService: ["502"] },
+    ],
+    rates: { rooms: { family: 30000, deluxe: 20000 } },
+  });
+  assertEquals(freeTypes(live, { family: 3 }), ["Deluxe"]);
+  assertEquals(freeTypes(live, { family: 2 }), ["Family Room", "Deluxe"]);
+  assertEquals(freeTypes(live, { family: 2 }, 2), []);
 });

@@ -12,7 +12,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
-import { type Booking, str, validate } from "../_shared/booking.ts";
+import { type Booking, effectiveRates, freeTypes, type RoomRequest, str, validate, validateRequest } from "../_shared/booking.ts";
 
 /* ---------------- CORS ---------------- */
 
@@ -203,6 +203,62 @@ async function sendGuestEmail(b: Booking, contactRow: unknown): Promise<boolean>
   }
 }
 
+/* ---------------- room request alert ---------------- */
+
+async function sendRequestAlert(r: RoomRequest): Promise<boolean> {
+  const key = Deno.env.get("RESEND_API_KEY");
+  const to = (Deno.env.get("NOTIFY_EMAIL") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!key || to.length === 0) return false;
+
+  const waNumber = r.guest_phone.replace(/\D/g, "").replace(/^0/, "92");
+  const rows: [string, string][] = [
+    ["Wanted", `${r.room_name} × ${r.rooms}`],
+    ["Check-in", pretty(r.check_in)],
+    ["Check-out", pretty(r.check_out)],
+    ["Guests", `${r.adults} adult${r.adults > 1 ? "s" : ""}${r.children ? `, ${r.children} child${r.children > 1 ? "ren" : ""}` : ""}`],
+    ["Name", r.guest_name],
+    ["Phone", r.guest_phone],
+    ["Email", r.guest_email ?? "—"],
+    ["Message", r.message ?? "—"],
+    ["Still free for these dates", r.available.length ? r.available.join(", ") : "Nothing — the hotel is full"],
+  ];
+  const intro = r.reason === "sold_out"
+    ? "This guest tried to book, but the room type filled up before they finished. Their booking was not saved."
+    : "This guest asked about a room type that is fully booked for their dates.";
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:560px;color:#222222">
+      <h2 style="margin:0 0 4px">Room request: ${esc(r.room_name)} is fully booked</h2>
+      <p style="margin:0 0 18px;color:#6b6462">${intro} Contact them and offer another room or other dates.</p>
+      <table style="border-collapse:collapse;width:100%">
+        ${rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #eee;color:#6b6462;white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;white-space:pre-line"><b>${esc(v)}</b></td></tr>`).join("")}
+      </table>
+      <p style="margin:22px 0">
+        <a href="https://wa.me/${waNumber}" style="background:#221e1f;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none">Reply on WhatsApp</a>
+      </p>
+      <p style="color:#6b6462;font-size:13px">Also listed in the hotel panel under Reservation → Room Requests.</p>
+    </div>`;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: Deno.env.get("EMAIL_FROM") || "Hunza Orchard Heights <onboarding@resend.dev>",
+        to,
+        ...(r.guest_email ? { reply_to: r.guest_email } : {}),
+        subject: `Room request · ${r.room_name} full · ${pretty(r.check_in)} · ${r.guest_name}`,
+        html,
+      }),
+    });
+    if (!res.ok) console.error("Resend error", res.status, await res.text());
+    return res.ok;
+  } catch (err) {
+    console.error("Resend request failed", err);
+    return false;
+  }
+}
+
 /* ---------------- handler ---------------- */
 
 const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
@@ -224,6 +280,54 @@ const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
   const { data: rows } = await db.from("site_content").select("key,value").in("key", ["rates", "rooms", "seasons", "contact"]);
   const content = Object.fromEntries((rows ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
 
+  const live = effectiveRates(content);
+
+  // Rooms taken per room type on the busiest night of the stay
+  const takenFor = async (checkIn: string, checkOut: string): Promise<Record<string, number>> => {
+    const { data, error } = await db.rpc("rooms_taken", { p_check_in: checkIn, p_check_out: checkOut });
+    if (error) console.error("rooms_taken failed", error);
+    return Object.fromEntries(((data ?? []) as { type_id: string; taken: number }[]).map((r) => [r.type_id, r.taken]));
+  };
+
+  const saveRequest = async (r: RoomRequest) => {
+    // Don't save the same request twice in a row
+    const recent = new Date(Date.now() - 10 * 60_000).toISOString();
+    const { count: same } = await db
+      .from("room_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("guest_phone", r.guest_phone)
+      .eq("room_id", r.room_id)
+      .eq("check_in", r.check_in)
+      .gte("created_at", recent);
+    if ((same ?? 0) > 0) return true;
+    const { error: reqError } = await db.from("room_requests").insert(r);
+    if (reqError) {
+      console.error("Room request insert failed", reqError);
+      return false;
+    }
+    await sendRequestAlert(r);
+    return true;
+  };
+
+  /* ----- "Ask us about this room" (room type is full) ----- */
+  if (input.kind === "room-request") {
+    const { request, error: reqErr } = validateRequest(input, undefined, content);
+    if (!request) return json({ error: reqErr }, 400);
+
+    const since = new Date(Date.now() - 10 * 60_000).toISOString();
+    const { count } = await db
+      .from("room_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("guest_phone", request.guest_phone)
+      .gte("created_at", since);
+    if ((count ?? 0) >= 3) return json({ error: "Too many requests. Please message us on WhatsApp." }, 429);
+
+    const taken = await takenFor(request.check_in, request.check_out);
+    const saved = await saveRequest({ ...request, available: freeTypes(live, taken, request.rooms) });
+    return saved ? json({ ok: true }) : json({ error: "Could not send your request." }, 500);
+  }
+
+  /* ----- booking ----- */
   const { booking, error } = validate(input, undefined, content);
   if (!booking) return json({ error }, 400);
 
@@ -236,11 +340,36 @@ const handler = withSupabase({ auth: ["publishable"] }, async (req, ctx) => {
     .gte("created_at", since);
   if ((count ?? 0) >= 3) return json({ error: "Too many requests. Please message us on WhatsApp." }, 429);
 
-  const { error: insertError } = await db.from("bookings").insert(booking);
+  // Saved only if the room type still has enough free rooms on every night
+  const { data: result, error: insertError } = await db.rpc("reserve_booking", {
+    p_booking: booking,
+    p_units: live.rooms[booking.room_id].units,
+  });
   if (insertError) {
     if (insertError.code === "23505") return json({ error: "Duplicate reference." }, 409);
     console.error("Insert failed", insertError);
     return json({ error: "Could not save the booking." }, 500);
+  }
+
+  if (result === "sold_out") {
+    // Pass the guest on to the team so they can offer something else
+    const taken = await takenFor(booking.check_in, booking.check_out);
+    await saveRequest({
+      room_id: booking.room_id,
+      room_name: booking.room_name,
+      rooms: booking.rooms,
+      check_in: booking.check_in,
+      check_out: booking.check_out,
+      adults: booking.adults,
+      children: booking.children,
+      guest_name: booking.guest_name,
+      guest_phone: booking.guest_phone,
+      guest_email: booking.guest_email,
+      message: booking.special_request,
+      reason: "sold_out",
+      available: freeTypes(live, taken, booking.rooms),
+    });
+    return json({ error: `${booking.room_name} is fully booked for these dates.`, code: "sold_out", taken }, 409);
   }
 
   const [emailed, guestEmailed] = await Promise.all([

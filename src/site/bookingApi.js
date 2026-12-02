@@ -30,9 +30,31 @@ export async function saveBooking(payload) {
       keepalive: true, // finish sending even if the guest leaves the page
     });
     const data = await res.json().catch(() => ({}));
-    return res.ok ? { ok: true, ...data } : { ok: false, error: data.error || `Error ${res.status}` };
+    return res.ok ? { ok: true, ...data } : { ...data, ok: false, error: data.error || `Error ${res.status}` };
   } catch {
     return { ok: false, error: "network" };
   }
 }
 
+
+/* Rooms already taken per room type for these dates (busiest night).
+   Returns { roomId: count } or null when it can't be checked — the booking
+   server checks again before saving, so null is never a reason to block. */
+export async function fetchTaken(checkIn, checkOut) {
+  if (!bookingApiEnabled || !checkIn || !checkOut) return null;
+  try {
+    const res = await fetch(`${URL.replace(/\/+$/, "")}/rest/v1/rpc/rooms_taken`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY },
+      body: JSON.stringify({ p_check_in: checkIn, p_check_out: checkOut }),
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Object.fromEntries(rows.map((r) => [r.type_id, r.taken]));
+  } catch {
+    return null;
+  }
+}
+
+/* A guest asks the team about a fully booked room. Same reply shape as saveBooking. */
+export const sendRoomRequest = (payload) => saveBooking({ ...payload, kind: "room-request" });

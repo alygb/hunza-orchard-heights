@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  CATEGORIES, HOTEL, PRICE_INCLUDES, addDays, stayTotal, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
+  CATEGORIES, HOTEL, PRICE_INCLUDES, addDays, bookableRooms, stayTotal, findCategory, formatPKR, formatUSD, nightsBetween, prettyDate, todayISO, whatsappLink,
 } from "../data";
 import { Img, Icon, RoomCard, SiteFooter, SiteNav } from "../ui";
 import { scrollBehavior, useReveal } from "../hooks";
 import NotFound from "./NotFound";
 import { track } from "../analytics";
-import { bookingApiEnabled, saveBooking } from "../bookingApi";
+import { bookingApiEnabled, fetchTaken, saveBooking, sendRoomRequest } from "../bookingApi";
 
 const STEPS = ["Your stay", "Choose room", "Your details", "Confirm"];
 
@@ -36,7 +36,7 @@ export default function BookingPage({ categoryId }) {
   const preset = categoryId ? findCategory(categoryId) : null;
   const hasDates = Boolean(params.get("checkIn") && params.get("checkOut"));
 
-  const [step, setStep] = useState(hasDates ? (preset ? 2 : 1) : 0);
+  const [stepWanted, setStep] = useState(hasDates ? (preset ? 2 : 1) : 0);
   const [checkIn, setCheckIn] = useState(params.get("checkIn") || "");
   const [checkOut, setCheckOut] = useState(params.get("checkOut") || "");
   const [adults, setAdults] = useState(Number(params.get("adults")) || 2);
@@ -51,7 +51,29 @@ export default function BookingPage({ categoryId }) {
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(null);
   const [sending, setSending] = useState(false);
-  useReveal([step, confirmed]);
+
+  /* Rooms already taken for the chosen dates: { key: "in|out", taken: { roomId: n } | null } */
+  const availKey = checkIn && checkOut && checkOut > checkIn ? `${checkIn}|${checkOut}` : "";
+  const [avail, setAvail] = useState({ key: "", taken: null });
+  const [availTick, setAvailTick] = useState(0);
+  useEffect(() => {
+    if (!availKey) return;
+    let alive = true;
+    const [a, b] = availKey.split("|");
+    fetchTaken(a, b).then((taken) => { if (alive) setAvail({ key: availKey, taken }); });
+    return () => { alive = false; };
+  }, [availKey, availTick]);
+  const taken = avail.key === availKey ? avail.taken : null;
+  const checkingAvail = Boolean(availKey) && avail.key !== availKey;
+  /* Free rooms of a type for these dates (all bookable rooms while unknown) */
+  const freeOf = (r) => Math.max(0, bookableRooms(r) - (taken?.[r.id] ?? 0));
+
+  /* "Ask us about this room" form, shown when a room type is full */
+  const [ask, setAsk] = useState(null); // { roomId, message } while open
+  const [askState, setAskState] = useState({ sending: false, error: "", sentFor: "" });
+  const [soldOut, setSoldOut] = useState(""); // room id that filled up while the guest was booking
+
+  useReveal([stepWanted, confirmed, avail.key, Boolean(ask)]);
 
   if (categoryId && !preset) {
     return (
@@ -70,10 +92,51 @@ export default function BookingPage({ categoryId }) {
   const total = room && nights > 0 ? stayTotal(room, checkIn, checkOut, rooms) : 0;
   const roomsNeeded = (r) => Math.ceil(totalGuests / r.guests);
 
+  /* The chosen room no longer has enough free rooms for these dates → back to "Choose room" */
+  const blocked = Boolean(room && taken && rooms > freeOf(room));
+  const step = stepWanted >= 2 && blocked ? 1 : stepWanted;
+  const stayText = `${prettyDate(checkIn)} → ${prettyDate(checkOut)}`;
+  const freeNames = (need = 1) => CATEGORIES.filter((r) => r.id !== roomId && freeOf(r) >= Math.max(need, roomsNeeded(r))).map((r) => r.name);
+
   const go = (n) => {
     setError("");
     setStep(n);
+    if (n === 1) setAvailTick((t) => t + 1); // fresh numbers each time the room list opens
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  };
+
+  const openAsk = (id) => {
+    setAsk({ roomId: id, message: "" });
+    setAskState((s) => ({ ...s, error: "" }));
+    requestAnimationFrame(() => document.getElementById("ask-room")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }));
+  };
+
+  const submitAsk = async (e) => {
+    e.preventDefault();
+    if (askState.sending) return;
+    const fail = (msg) => setAskState((s) => ({ ...s, error: msg }));
+    if (!fullName) return fail("Please enter your name.");
+    if (guest.phone.replace(/\D/g, "").length < 7) return fail("Please enter a valid mobile number.");
+    if (guest.email.trim() && !/^\S+@\S+\.\S+$/.test(guest.email.trim())) return fail("Please check your email address.");
+    const wanted = findCategory(ask.roomId);
+    setAskState({ sending: true, error: "", sentFor: "" });
+    const r = await sendRoomRequest({
+      roomId: ask.roomId, checkIn, checkOut, adults, children,
+      rooms: Math.min(3, Math.max(rooms, roomsNeeded(wanted))),
+      name: fullName, phone: guest.phone.trim(), email: guest.email.trim(), message: ask.message.trim(),
+      website: guest.website,
+    });
+    if (!r.ok) {
+      return setAskState({
+        sending: false, sentFor: "",
+        error: r.error === "network"
+          ? "We couldn't send your request. Please check your internet and try again, or message us on WhatsApp."
+          : `We couldn't send your request: ${r.error}`,
+      });
+    }
+    track("Room request", { room: wanted.name });
+    setAskState({ sending: false, error: "", sentFor: ask.roomId });
+    setAsk(null);
   };
 
   const submitStay = (e) => {
@@ -86,8 +149,9 @@ export default function BookingPage({ categoryId }) {
   const selectRoom = (id) => {
     const r = findCategory(id);
     const need = roomsNeeded(r);
-    if (need > rooms) setRooms(Math.min(need, r.rooms.length));
+    setRooms(Math.max(need, Math.min(rooms, freeOf(r), 3)));
     setRoomId(id);
+    setSoldOut("");
   };
 
   const submitGuest = (e) => {
@@ -120,6 +184,16 @@ export default function BookingPage({ categoryId }) {
       website: guest.website,
     });
     setSending(false);
+    if (r.code === "sold_out") {
+      // Another guest took the last room. The server has passed this guest's details to the team.
+      track("Room sold out", { room: room.name });
+      setAvail({ key: availKey, taken: r.taken || {} });
+      setSoldOut(room.id);
+      setAskState({ sending: false, error: "", sentFor: room.id });
+      setStep(1);
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+      return;
+    }
     if (!r.ok) {
       return setError(
         r.error === "network"
@@ -255,7 +329,7 @@ export default function BookingPage({ categoryId }) {
         <h1>Book your <em>stay.</em></h1>
         <ol className="stepper" aria-label="Booking progress">
           {STEPS.map((s, i) => {
-            const reachable = i === 0 || (i === 1 && nights > 0) || (i === 2 && nights > 0 && room) || (i === 3 && step === 3);
+            const reachable = i === 0 || (i === 1 && nights > 0) || (i === 2 && nights > 0 && room && !blocked) || (i === 3 && step === 3);
             return (
               <li key={s} className={`${step === i ? "is-current" : ""} ${step > i ? "is-done" : ""}`}>
                 <button type="button" disabled={!reachable} onClick={() => go(i)} aria-current={step === i ? "step" : undefined}>
@@ -321,25 +395,150 @@ export default function BookingPage({ categoryId }) {
               <div className="panel-title-row">
                 <h2>Choose your <em>room.</em></h2>
                 <button type="button" className="link" onClick={() => go(0)}>
-                  {prettyDate(checkIn)} → {prettyDate(checkOut)} · Edit
+                  {stayText} · Edit
                 </button>
               </div>
+
+              {checkingAvail && <p className="avail-checking muted" role="status">Checking which rooms are free for your dates…</p>}
+
+              {/* The room the guest wanted is full: say so and point to what's free */}
+              {room && blocked && (() => {
+                const left = freeOf(room);
+                const others = freeNames(1);
+                const sent = askState.sentFor === room.id;
+                return (
+                  <div className="avail-alert" role="alert">
+                    <Icon name="calendar" size={22} />
+                    <div>
+                      {soldOut === room.id ? (
+                        <>
+                          <strong>Sorry, {room.name} has just been fully booked for {stayText}.</strong>
+                          <p>Another guest booked the last room while you were completing your details. We've passed your request to our team and they'll contact you to help.</p>
+                        </>
+                      ) : left > 0 ? (
+                        <>
+                          <strong>Only {left} {room.name}{left > 1 ? "s" : ""} left for {stayText}.</strong>
+                          <p>You asked for {rooms} rooms. Select it again to book the {left} that {left > 1 ? "are" : "is"} free, or add another room type.</p>
+                        </>
+                      ) : (
+                        <strong>{room.name} is fully booked for {stayText}.</strong>
+                      )}
+                      <p>
+                        {others.length
+                          ? <>Still free for your dates: <b>{others.join(", ")}</b>. Choose one below.</>
+                          : <>All our rooms are fully booked for these dates. Try other dates, or ask us and we'll contact you.</>}
+                      </p>
+                      {sent ? (
+                        <p className="avail-sent"><Icon name="check" size={15} stroke={2} /> Our team has your request and will contact you.</p>
+                      ) : (
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => openAsk(room.id)}>Ask us to find you a room</button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {!blocked && taken && CATEGORIES.every((r) => freeOf(r) < roomsNeeded(r)) && (
+                <div className="avail-alert" role="alert">
+                  <Icon name="calendar" size={22} />
+                  <div>
+                    <strong>We're fully booked for {stayText}.</strong>
+                    <p>Please try other dates, or ask us about a room and our team will contact you if one becomes free.</p>
+                    {!ask && !askState.sentFor && (
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => openAsk(roomId || CATEGORIES[0].id)}>Ask us about a room</button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {askState.sentFor && !ask && !(room && blocked && askState.sentFor === room.id) && (
+                <p className="save-status is-saved" role="status">
+                  <Icon name="check" size={16} /> Request sent for {findCategory(askState.sentFor)?.name}. Our team will contact you at {guest.phone.trim()}.
+                </p>
+              )}
+
+              {ask && (
+                <form id="ask-room" className="ask-room" onSubmit={submitAsk} noValidate>
+                  <h3>Ask us about this room</h3>
+                  <p className="muted">
+                    Leave your number and our team will contact you, by phone, WhatsApp or email, if a room becomes free or to suggest another room for {stayText}.
+                  </p>
+                  <div className="form-grid">
+                    <label className="input input-wide">
+                      <span>Room you'd like</span>
+                      <select value={ask.roomId} onChange={(e) => setAsk((a) => ({ ...a, roomId: e.target.value }))}>
+                        {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="input">
+                      <span>First name *</span>
+                      <input type="text" autoComplete="given-name" maxLength={60} {...field("firstName")} />
+                    </label>
+                    <label className="input">
+                      <span>Last name</span>
+                      <input type="text" autoComplete="family-name" maxLength={60} {...field("lastName")} />
+                    </label>
+                    <label className="input">
+                      <span>Mobile number *</span>
+                      <input type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+92 3XX XXXXXXX" {...field("phone")} />
+                    </label>
+                    <label className="input">
+                      <span>Email (optional)</span>
+                      <input type="email" autoComplete="email" maxLength={160} placeholder="you@example.com" {...field("email")} />
+                    </label>
+                    <label className="input input-wide">
+                      <span>Message (optional)</span>
+                      <textarea rows={2} maxLength={800} placeholder="e.g. Any room type is fine, or my dates can move a day"
+                        value={ask.message} onChange={(e) => setAsk((a) => ({ ...a, message: e.target.value }))} />
+                    </label>
+                    <label className="hp-field" aria-hidden="true">
+                      Website
+                      <input type="text" tabIndex={-1} autoComplete="off" {...field("website")} />
+                    </label>
+                  </div>
+                  {askState.error && <p className="form-error" role="alert">{askState.error}</p>}
+                  <div className="panel-actions">
+                    <button type="button" className="btn btn-outline" onClick={() => setAsk(null)} disabled={askState.sending}>Cancel</button>
+                    <button type="submit" className="btn btn-primary" disabled={askState.sending}>
+                      {askState.sending ? "Sending…" : <>Send request <Icon name="arrow" /></>}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <div className="card-grid card-grid-2">
-                {CATEGORIES.map((r) => {
+                {[...CATEGORIES]
+                  // free rooms first, so guests see what they can book
+                  .sort((a, b) => Number(freeOf(b) >= roomsNeeded(b)) - Number(freeOf(a) >= roomsNeeded(a)))
+                  .map((r) => {
                   const need = roomsNeeded(r);
-                  const fits = need <= r.rooms.length && need <= 3;
+                  const fits = need <= bookableRooms(r) && need <= 3;
+                  const free = freeOf(r);
+                  const full = fits && Boolean(taken) && free === 0;
+                  const short = fits && Boolean(taken) && free > 0 && free < need;
+                  const ok = fits && !full && !short;
                   return (
-                    <div key={r.id} className={`pick ${fits ? "" : "is-disabled"}`}>
-                      <RoomCard room={r} nights={nights} stay={stayTotal(r, checkIn, checkOut, 1)} selected={roomId === r.id} onSelect={fits ? selectRoom : undefined} />
-                      {fits && need > 1 && <p className="pick-note">Your group needs {need} rooms in this category.</p>}
+                    <div key={r.id} className={`pick ${ok ? "" : "is-disabled"}`}>
+                      {full && <span className="pick-flag">Fully booked</span>}
+                      <RoomCard room={r} nights={nights} stay={stayTotal(r, checkIn, checkOut, 1)} selected={ok && roomId === r.id} onSelect={ok ? selectRoom : undefined} />
+                      {ok && need > 1 && <p className="pick-note">Your group needs {need} rooms in this category.</p>}
+                      {ok && taken && free <= 2 && <p className="pick-note is-low">Only {free} left for your dates</p>}
                       {!fits && <p className="pick-note">Too small for {totalGuests} guests — try a Family Room.</p>}
+                      {(full || short) && (
+                        <p className="pick-note is-full">
+                          {full ? `Fully booked for ${stayText}.` : `Only ${free} left for your dates — your group needs ${need}.`}{" "}
+                          {askState.sentFor === r.id
+                            ? "Request sent."
+                            : <button type="button" className="link" onClick={() => openAsk(r.id)}>Ask us about this room</button>}
+                        </p>
+                      )}
                     </div>
                   );
                 })}
               </div>
               <div className="panel-actions">
                 <button type="button" className="btn btn-outline" onClick={() => go(0)}><Icon name="back" /> Back</button>
-                <button type="button" className="btn btn-primary" disabled={!room} onClick={() => go(2)}>
+                <button type="button" className="btn btn-primary" disabled={!room || blocked} onClick={() => go(2)}>
                   Continue <Icon name="arrow" />
                 </button>
               </div>

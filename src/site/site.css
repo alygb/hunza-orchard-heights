@@ -2341,6 +2341,114 @@ h3 em {
   color: var(--accent-deep);
 }
 
+/* ---------- room availability ---------- */
+.pick {
+  position: relative;
+}
+
+.pick-flag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pick-note.is-low {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.pick-note.is-full {
+  color: var(--ink);
+}
+
+.pick-note .link {
+  font-size: 12px;
+}
+
+.avail-checking {
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.avail-alert {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding: 20px 22px;
+  border-radius: var(--r-lg);
+  background: #fbf1ee;
+  box-shadow: inset 0 0 0 1px rgba(163, 58, 42, 0.22);
+  color: var(--ink);
+}
+
+.avail-alert > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.avail-alert strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.avail-alert p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #4f4947;
+}
+
+.avail-alert .btn {
+  margin-top: 6px;
+}
+
+.avail-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #24593a !important;
+}
+
+.btn-sm {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 12px;
+}
+
+.ask-room {
+  margin-bottom: 30px;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow-soft);
+  animation: rise 0.5s var(--ease) both;
+}
+
+.ask-room h3 {
+  margin-bottom: 8px;
+  font-family: var(--serif);
+  font-size: 26px;
+}
+
+.ask-room > .muted {
+  margin-bottom: 20px;
+}
+
+.booking-main > .panel-plain > .save-status {
+  margin: 0 0 22px;
+}
+
 .summary {
   position: sticky;
   top: calc(var(--nav-h) + 24px);

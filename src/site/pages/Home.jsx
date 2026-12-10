@@ -107,56 +107,81 @@ export default function Home() {
       </section>
 
       {/* ============ CHOOSE YOUR VIEW ============ */}
-      <section className="floors" id="views">
-        <div className="floors-inner">
-          <div className="floors-intro reveal">
+      <section className="vista" id="views" data-view={activeView.id}>
+        <div className="vista-stars" aria-hidden="true" />
+        <div className="vista-inner">
+          <div className="vista-intro reveal">
             <p className="eyebrow eyebrow-light">From your window</p>
             <h2>Choose your <em>view.</em></h2>
             <p>
               Every room at Orchard Heights is named for what you see from it.
-              Pick a view to find the rooms that face it.
+              Tap a peak on the skyline to find the rooms that face it.
             </p>
           </div>
 
-          <div className="floors-body">
-            <div className="building" role="tablist" aria-label="Views">
+          <div className="vista-skyline" style={{ "--vista-i": view }}>
+            <span className="vista-sun" aria-hidden="true" />
+            <svg className="vista-ridge" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+              <path
+                className="vista-ridge-back"
+                d="M0 240V170L80 120L170 60L250 125L330 95L440 40L520 120L600 100L700 60L800 120L900 70L1000 115V240Z"
+              />
+              <path
+                className="vista-ridge-front"
+                d="M0 240V200L60 155L125 30L190 130L250 150L375 70L470 160L540 150L625 120L700 170L790 140L875 90L950 160L1000 150V240Z"
+              />
+              <path className="vista-snow" d="M108 60L125 30L142 62L132 56L125 66L117 55Z" />
+              <path className="vista-snow" d="M358 92L375 70L392 94L383 89L375 98L367 88Z" />
+            </svg>
+            <div className="vista-peaks" role="tablist" aria-label="Views">
               {VIEWS.map((v, i) => (
                 <button
                   key={v.id}
                   type="button"
                   role="tab"
                   aria-selected={view === i}
-                  className={`building-floor ${view === i ? "is-active" : ""}`}
+                  className={`vista-peak vista-peak-${i + 1} ${view === i ? "is-active" : ""}`}
                   onClick={() => setView(i)}
                 >
-                  <span className="building-level">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="building-name">{v.title}</span>
-                  <span className="building-windows" aria-hidden="true">
-                    {Array.from({ length: 6 }).map((_, w) => <i key={w} />)}
+                  <span className="vista-peak-label">
+                    <small>{String(i + 1).padStart(2, "0")}</small>
+                    {v.title}
                   </span>
+                  <span className="vista-peak-pin" aria-hidden="true" />
                 </button>
               ))}
             </div>
+          </div>
 
-            <div className="floor-panel" role="tabpanel" key={view}>
-              <p className="floor-panel-level">
+          <div className="vista-panel" role="tabpanel" key={view}>
+            <div className="vista-window">
+              <Img
+                src={viewRooms[0]?.image || "/images/peak.webp"}
+                alt={viewRooms[0] ? `${viewRooms[0].name} at Orchard Heights` : "Mountain view from Orchard Heights"}
+                loading="lazy"
+                sizes="(max-width: 860px) 90vw, 480px"
+              />
+              <span className="vista-window-bars" aria-hidden="true" />
+            </div>
+
+            <div className="vista-info">
+              <p className="vista-count">
                 {viewRooms.length} {viewRooms.length === 1 ? "room type" : "room types"} with this view
               </p>
               <h3>{activeView.title}</h3>
-              <p className="floor-panel-note">{activeView.note}</p>
-              <div className="floor-panel-rooms">
+              <p className="vista-note">{activeView.note}</p>
+              <ul className="vista-rooms">
                 {viewRooms.map((r) => (
-                  <a key={r.id} href={`/category/${r.id}`} className="floor-room">
-                    <Img src={r.image} alt="" loading="lazy" sizes="200px" />
-                    <div>
-                      <strong>{r.name}</strong>
-                      <span>{r.views.join(" · ")}</span>
-                      <span className="floor-room-price">From {formatPKR(priceToday(r).price)} / night</span>
-                    </div>
-                    <Icon name="arrow" />
-                  </a>
+                  <li key={r.id}>
+                    <a href={`/category/${r.id}`} className="vista-room">
+                      <span className="vista-room-name">{r.name}</span>
+                      <span className="vista-room-views">{r.views.join(" · ")}</span>
+                      <span className="vista-room-price">From {formatPKR(priceToday(r).price)}</span>
+                      <Icon name="arrow" />
+                    </a>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           </div>
         </div>
